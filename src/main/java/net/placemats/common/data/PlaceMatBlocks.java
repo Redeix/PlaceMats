@@ -31,7 +31,7 @@ public final class PlaceMatBlocks {
     public static final BlockEntry<PlaceMatCardinalBlock> STORAGE_RACK = PlaceMatRegistries.REGISTRATE.storageRack("storage_rack", true)
         .properties(p -> p.sound(SoundType.STONE).strength(2.0f).noOcclusion().isViewBlocking((state, level, pos) -> false))
         .onRegister(block -> {
-            block.containerSize(10);
+            block.containerSize(18);
             block.disableZoneRotation();
             block.addRange(basicPlacementRange(box(0, 0, 0, 16, 7, 16), 7 / 16F));
             block.addRange(basicPlacementRange(box(0, 8, 0, 16, 15, 16), 15 / 16F));
@@ -69,7 +69,7 @@ public final class PlaceMatBlocks {
         ))
         .onRegister(block -> {
             block.collisionShape(Block.box(0, 0, 0, 16, 2, 16));
-            block.containerSize(10);
+            block.containerSize(18);
             block.disableZoneRotation();
             block.addRange(basicPlacementRange(box(0, 2, 0, 16, 16, 16), 16 / 16F));
             block.dynamicBlock(2,
@@ -103,7 +103,7 @@ public final class PlaceMatBlocks {
         ))
         .onRegister(block -> {
             block.collisionShape(Block.box(0, 0, 0, 16, 2, 16));
-            block.containerSize(10);
+            block.containerSize(18);
             block.disableZoneRotation();
             block.addRange(basicPlacementRange(box(0, 2, 0, 16, 16, 16), 16 / 16F));
             block.dynamicBlock(2,
@@ -135,7 +135,7 @@ public final class PlaceMatBlocks {
             "ornate_double_shelf"
         ))
         .onRegister(block -> {
-            block.containerSize(10);
+            block.containerSize(18);
             stairsShelvesShapes().accept(block);
             block.dynamicBlock(2,
                 Map.of(
@@ -167,7 +167,7 @@ public final class PlaceMatBlocks {
             "coffee_table"
         ))
         .onRegister(block -> {
-            block.containerSize(12);
+            block.containerSize(18);
             block.disableZoneRotation();
             block.boundingBox(Block.box(0, 0, 0, 16, 8, 16));
             block.collisionShape(Block.box(0, 7, 0, 16, 8, 16));
@@ -205,7 +205,7 @@ public final class PlaceMatBlocks {
                     "coffee_table_fluted"
             ))
             .onRegister(block -> {
-                block.containerSize(12);
+                block.containerSize(18);
                 block.disableZoneRotation();
                 block.boundingBox(Block.box(0, 0, 0, 16, 8, 16));
                 block.collisionShape(Block.box(0, 7, 0, 16, 8, 16));
@@ -244,7 +244,7 @@ public final class PlaceMatBlocks {
                     "coffee_table_modern"
             ))
             .onRegister(block -> {
-                block.containerSize(12);
+                block.containerSize(18);
                 block.disableZoneRotation();
                 block.boundingBox(Block.box(0, 0, 0, 16, 8, 16));
                 block.collisionShape(Block.box(0, 6, 0, 16, 8, 16));
@@ -282,7 +282,7 @@ public final class PlaceMatBlocks {
                     "coffee_table_apron"
             ))
             .onRegister(block -> {
-                block.containerSize(12);
+                block.containerSize(18);
                 block.disableZoneRotation();
                 block.boundingBox(Block.box(0, 0, 0, 16, 8, 16));
                 block.collisionShape(Block.box(0, 5, 0, 16, 8, 16));
@@ -314,7 +314,7 @@ public final class PlaceMatBlocks {
     public static final BlockEntry<InvisibleMatBlock> INVIS_PLACE_MAT = PlaceMatRegistries.REGISTRATE.invisibleMat("place_mat")
             .properties(p -> p.sound(PlaceMatSoundTypes.SILENT).pushReaction(PushReaction.BLOCK).noParticlesOnBreak().strength(Integer.MAX_VALUE, Integer.MAX_VALUE).noOcclusion().isViewBlocking((state, level, pos) -> false).noLootTable())
             .onRegister(block -> {
-                block.containerSize(12);
+                block.containerSize(18);
                 block.disableZoneRotation();
                 block.boundingBox(Block.box(0, 0, 0, 16, 16, 16));
                 block.collisionShape(Shapes.empty());

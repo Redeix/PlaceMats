@@ -88,16 +88,16 @@ public class DefinitionHelpers {
      * <li>Scale: 1f
      * <li>Flat: false
      * @param id The item id string (ex. "tfc:jar/blackberry")
-     * @param name The fruit name string (ex. "blackberry")
+     * @param modelPath The model path string (ex. "tfc:block/jar/blackberry")
      * @return A pre-configured Definition object.
      */
-    public static Definition tfcJar(String id, String name) {
+    public static Definition tfcJar(String id, String modelPath) {
         return new Definition(id)
                 .pos(0.28f, 0f, 0.28f)
                 .size(3/16f, 3/16f, 0.24f)
                 .scale(0.6f)
                 .flat(false)
-                .model("tfc:block/jar" + name);
+                .model(modelPath);
     }
 
     //TODO: WIP fluid rendering

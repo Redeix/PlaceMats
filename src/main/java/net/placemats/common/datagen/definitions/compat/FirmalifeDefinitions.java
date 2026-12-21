@@ -1,0 +1,42 @@
+package net.placemats.common.datagen.definitions.compat;
+
+import net.placemats.common.datagen.definitions.Definition;
+import net.placemats.common.datagen.definitions.IPlaceMatDefinition;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static net.placemats.common.datagen.definitions.DefinitionHelpers.tfcJar;
+
+public enum FirmalifeDefinitions implements IPlaceMatDefinition {
+    // Jars
+    FIG_JAM(tfcJar("firmalife:jar/fig", "firmalife:block/jar/fig")),
+    FIG_JAM_UNSEALED(tfcJar("firmalife:jar/fig_unsealed", "firmalife:block/jar/fig_unsealed")),
+    PINEAPPLE_JAM(tfcJar("firmalife:jar/pineapple", "firmalife:block/jar/pineapple")),
+    PINEAPPLE_JAM_UNSEALED(tfcJar("firmalife:jar/pineapple_unsealed", "firmalife:block/jar/pineapple_unsealed")),
+    RED_GRAPES_JAM(tfcJar("firmalife:jar/red_grapes", "firmalife:block/jar/red_grapes")),
+    RED_GRAPES_JAM_UNSEALED(tfcJar("firmalife:jar/red_grapes_unsealed", "firmalife:block/jar/red_grapes_unsealed")),
+    WHITE_GRAPES_JAM(tfcJar("firmalife:jar/white_grapes", "firmalife:block/jar/white_grapes")),
+    WHITE_GRAPES_JAM_UNSEALED(tfcJar("firmalife:jar/white_grapes_unsealed", "firmalife:block/jar/white_grapes_unsealed")),
+    COMPOST_JAR(tfcJar("firmalife:jar/compost", "firmalife:block/jar/compost")),
+    ROTTEN_COMPOST_JAR(tfcJar("firmalife:jar/rotten_compost", "firmalife:block/jar/rotten_compost")),
+    HONEY_JAR(tfcJar("firmalife:jar/honey", "firmalife:block/jar/honey")),
+    GUANO(tfcJar("firmalife:jar/guano", "firmalife:block/jar/guano")),
+    EMPTY_JAR_WITH_LID(tfcJar("firmalife:empty_jar_with_stainless_steel_lid", "tfc:block/jar"));
+
+    private final Definition definition;
+
+    FirmalifeDefinitions(Definition definition) {
+        this.definition = definition;
+    }
+
+    @Override
+    public Definition getDefinition() {
+        return definition;
+    }
+
+    public static IPlaceMatDefinition[] allDefinitions() {
+        List<IPlaceMatDefinition> list = new ArrayList<>(List.of(values()));
+        return list.toArray(IPlaceMatDefinition[]::new);
+    }
+}

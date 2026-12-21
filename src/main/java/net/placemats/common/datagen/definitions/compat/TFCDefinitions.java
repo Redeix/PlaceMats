@@ -24,8 +24,8 @@ public enum TFCDefinitions implements IPlaceMatDefinition {
     RED_APPLE(tfcFood3x3("tfc:food/red_apple", "red_apple")),
     GREEN_APPLE(tfcFood3x3("tfc:food/green_apple", "green_apple")),
     // Jars
-    EMPTY_JAR(tfcJar("tfc:empty_jar", "/empty")),
-    EMPTY_JAR_WITH_LID(tfcJar("tfc:empty_jar_with_lid", ""));
+    EMPTY_JAR(tfcJar("tfc:empty_jar", "tfc:block/jar/empty")),
+    EMPTY_JAR_WITH_LID(tfcJar("tfc:empty_jar_with_lid", "tfc:block/jar"));
 
     private final Definition definition;
 
@@ -44,9 +44,9 @@ public enum TFCDefinitions implements IPlaceMatDefinition {
             if (food.isFruit()) {
                 // Jams
                 String name = food.name().toLowerCase(Locale.ROOT);
-                Definition jarDef = tfcJar("tfc:jar/" + name, "/" + name);
+                Definition jarDef = tfcJar("tfc:jar/" + name, "tfc:block/jar/" + name);
                 list.add(() -> jarDef);
-                Definition unsealedJarDef = tfcJar("tfc:jar/" + name + "_unsealed", "/" + name + "_unsealed");
+                Definition unsealedJarDef = tfcJar("tfc:jar/" + name + "_unsealed", "tfc:block/jar/" + name + "_unsealed");
                 list.add(() -> unsealedJarDef);
             }
         }

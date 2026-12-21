@@ -6,6 +6,7 @@ import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
 import net.placemats.common.datagen.definitions.*;
+import net.placemats.common.datagen.definitions.compat.FirmalifeDefinitions;
 import net.placemats.common.datagen.definitions.compat.MinecraftDefinitions;
 import net.placemats.common.datagen.definitions.compat.TFCDefinitions;
 import org.jetbrains.annotations.NotNull;
@@ -35,6 +36,7 @@ public class PlaceMatDefinitionProvider implements DataProvider {
     public PlaceMatDefinitionProvider addAll() {
         add(TFCDefinitions.allDefinitions());
         add(MinecraftDefinitions.values());
+        add(FirmalifeDefinitions.allDefinitions());
         return this;
     }
 
