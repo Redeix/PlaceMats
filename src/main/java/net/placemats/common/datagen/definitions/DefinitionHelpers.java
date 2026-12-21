@@ -133,6 +133,7 @@ public class DefinitionHelpers {
                 .size(0.5f, 0.5f, 0.3f)
                 .scale(1.35f)
                 .flat(false)
+                .maxStackSize(1)
                 .simulateBlock();
     }
 

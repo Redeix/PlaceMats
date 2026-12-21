@@ -57,6 +57,7 @@ public class SyncPlaceMatDefinitionsPacket {
             buffer.writeFloat(def.itemHeight());
         buffer.writeBoolean(def.stackable());
         buffer.writeBoolean(def.allowsStackingOnTop());
+        buffer.writeVarInt(def.maxStackSize());
         buffer.writeBoolean(def.ignoreItemTints());
         buffer.writeBoolean(def.fluidTextureIndex() != null);
         if (def.fluidTextureIndex() != null)
@@ -118,6 +119,9 @@ public class SyncPlaceMatDefinitionsPacket {
         buffer.writeBoolean(def.allowsStackingOnTop() != null);
         if (def.allowsStackingOnTop() != null)
             buffer.writeBoolean(def.allowsStackingOnTop());
+        buffer.writeBoolean(def.maxStackSize() != null);
+        if (def.maxStackSize() != null)
+            buffer.writeVarInt(def.maxStackSize());
         buffer.writeBoolean(def.ignoreItemTints() != null);
         if (def.ignoreItemTints() != null)
             buffer.writeBoolean(def.ignoreItemTints());
@@ -191,6 +195,7 @@ public class SyncPlaceMatDefinitionsPacket {
         Float itemHeight = buffer.readBoolean() ? buffer.readFloat() : null;
         boolean stackable = buffer.readBoolean();
         boolean allowsStackingOnTop = buffer.readBoolean();
+        int maxStackSize = buffer.readVarInt();
         boolean ignoreItemTints = buffer.readBoolean();
         String fluidTextureIndex = buffer.readBoolean() ? buffer.readUtf() : null;
         int tintCount = buffer.readInt();
@@ -209,7 +214,7 @@ public class SyncPlaceMatDefinitionsPacket {
         for (int i = 0; i < condSize; i++) {
             conditions.add(decodeConditionDefinition(buffer));
         }
-        return new DefinitionManager.PlaceMatDefinition(new Vec2(width, depth), model, modelRotten, scale, flat, itemHeight, stackable, allowsStackingOnTop, ignoreItemTints, fluidTextureIndex, tintColors.isEmpty() ? Map.of() : tintColors, pos, rot, simulateBlockState, simulateLootTable, simulateInteraction, simulatedBlock, conditions);
+        return new DefinitionManager.PlaceMatDefinition(new Vec2(width, depth), model, modelRotten, scale, flat, itemHeight, stackable, allowsStackingOnTop, maxStackSize, ignoreItemTints, fluidTextureIndex, tintColors.isEmpty() ? Map.of() : tintColors, pos, rot, simulateBlockState, simulateLootTable, simulateInteraction, simulatedBlock, conditions);
     }
 
     private static DefinitionManager.PlaceMatConditionDefinition decodeConditionDefinition(FriendlyByteBuf buffer) {
@@ -221,6 +226,7 @@ public class SyncPlaceMatDefinitionsPacket {
         Float itemHeight = buffer.readBoolean() ? buffer.readFloat() : null;
         Boolean stackable = buffer.readBoolean() ? buffer.readBoolean() : null;
         Boolean allowsStackingOnTop = buffer.readBoolean() ? buffer.readBoolean() : null;
+        Integer maxStackSize = buffer.readBoolean() ? buffer.readVarInt() : null;
         Boolean ignoreItemTints = buffer.readBoolean() ? buffer.readBoolean() : null;
         String fluidTextureIndex = buffer.readBoolean() ? buffer.readUtf() : null;
         int tintCount = buffer.readInt();
@@ -239,7 +245,7 @@ public class SyncPlaceMatDefinitionsPacket {
         for (int i = 0; i < childSize; i++) {
             children.add(decodeConditionDefinition(buffer));
         }
-        return new DefinitionManager.PlaceMatConditionDefinition(condition, size, model, scale, flat, itemHeight, stackable, allowsStackingOnTop, ignoreItemTints, fluidTextureIndex, tintColors.isEmpty() ? null : tintColors, pos, rot, simulateBlockState, simulateLootTable, simulateInteraction, simulatedBlock, children);
+        return new DefinitionManager.PlaceMatConditionDefinition(condition, size, model, scale, flat, itemHeight, stackable, allowsStackingOnTop, maxStackSize, ignoreItemTints, fluidTextureIndex, tintColors.isEmpty() ? null : tintColors, pos, rot, simulateBlockState, simulateLootTable, simulateInteraction, simulatedBlock, children);
     }
 
     public static void handle(SyncPlaceMatDefinitionsPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {

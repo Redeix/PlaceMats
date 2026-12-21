@@ -32,6 +32,7 @@ public class PlaceMatDefinitionBuilder {
     private Float itemHeight;
     private boolean stackable = true;
     private boolean allowsStackingOnTop = true;
+    private Integer maxStackSize;
     private Boolean ignoreItemTints;
     private String fluidTextureIndex;
     private final Map<Integer, Integer> tintColors = new LinkedHashMap<>();
@@ -304,6 +305,12 @@ public class PlaceMatDefinitionBuilder {
         return this;
     }
 
+    @Info("Sets the maximum stack size for this item when placed on a placemat.")
+    public PlaceMatDefinitionBuilder maxStackSize(int maxStackSize) {
+        this.maxStackSize = maxStackSize;
+        return this;
+    }
+
     public void apply(java.util.Map<Item, DefinitionManager.PlaceMatDefinition> definitions,
             java.util.Map<net.minecraft.tags.TagKey<Item>, DefinitionManager.PlaceMatDefinition> tagDefinitions) {
         if (item == null)
@@ -313,12 +320,12 @@ public class PlaceMatDefinitionBuilder {
         // If textures are overridden, the model ResourceLocation in the definition needs to point to the generated one.
         if (textures.size() > 0) {
             def = new DefinitionManager.PlaceMatDefinition(def.size(), ResourceLocation.fromNamespaceAndPath("place_mats", "place_mat_item/" + id.getPath()), def.modelRotten(), def.scale(),
-                    def.flat(), def.itemHeight(), def.stackable(), def.allowsStackingOnTop(), def.ignoreItemTints(), def.fluidTextureIndex(), def.tintColors(), pos, rot,
+                    def.flat(), def.itemHeight(), def.stackable(), def.allowsStackingOnTop(), def.maxStackSize(), def.ignoreItemTints(), def.fluidTextureIndex(), def.tintColors(), pos, rot,
                     def.simulateBlockState(), def.simulateLootTable(), def.simulateInteraction(), def.simulatedBlock(), java.util.List.of());
         }
         if (texturesRotten.size() > 0) {
             def = new DefinitionManager.PlaceMatDefinition(def.size(), def.model(), ResourceLocation.fromNamespaceAndPath("place_mats", "place_mat_item/" + id.getPath() + "_rotten"), def.scale(),
-                    def.flat(), def.itemHeight(), def.stackable(), def.allowsStackingOnTop(), def.ignoreItemTints(), def.fluidTextureIndex(), def.tintColors(), pos, rot,
+                    def.flat(), def.itemHeight(), def.stackable(), def.allowsStackingOnTop(), def.maxStackSize(), def.ignoreItemTints(), def.fluidTextureIndex(), def.tintColors(), pos, rot,
                     def.simulateBlockState(), def.simulateLootTable(), def.simulateInteraction(), def.simulatedBlock(), java.util.List.of());
         }
 
@@ -340,7 +347,7 @@ public class PlaceMatDefinitionBuilder {
         return new DefinitionManager.PlaceMatDefinition(
                 new Vec2(itemWidth * (flat ? 0.75f : 1.0f), itemDepth * (flat ? 0.75f : 1.0f)),
                 model, modelRotten, itemScale != null ? itemScale : (flat ? 0.375f : 0.5f),
-                flat, itemHeight, stackable, allowsStackingOnTop, ignoreTints, fluidTextureIndex, tintColors.isEmpty() ? Map.of() : Map.copyOf(tintColors), pos, rot,
+                flat, itemHeight, stackable, allowsStackingOnTop, maxStackSize != null ? Math.max(1, maxStackSize) : 64, ignoreTints, fluidTextureIndex, tintColors.isEmpty() ? Map.of() : Map.copyOf(tintColors), pos, rot,
                 Boolean.TRUE.equals(simulateBlockState), Boolean.TRUE.equals(simulateLootTable), Boolean.TRUE.equals(simulateInteraction), simulatedBlock, java.util.List.of());
     }
 
@@ -420,6 +427,8 @@ public class PlaceMatDefinitionBuilder {
             json.addProperty("stackable", false);
         if (!allowsStackingOnTop)
             json.addProperty("allows_stacking_on_top", false);
+        if (maxStackSize != null)
+            json.addProperty("max_stack_size", maxStackSize);
         if (pos != null) {
             JsonArray arr = new JsonArray();
             arr.add(pos.x);

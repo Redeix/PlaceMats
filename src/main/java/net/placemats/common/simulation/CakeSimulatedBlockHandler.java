@@ -86,6 +86,16 @@ public class CakeSimulatedBlockHandler implements ISimulatedBlockHandler {
         return bitesProperty != null && state.getValue(bitesProperty) == 0;
     }
 
+    @Override
+    public boolean canPickup(PlaceMatBlockEntity placeMat, PlacedItem item) {
+        BlockState state = item.getSimulatedState();
+        if (state == null) {
+            return true;
+        }
+        IntegerProperty bitesProperty = findBitesProperty(state);
+        return bitesProperty == null || state.getValue(bitesProperty) == 0;
+    }
+
     private static @Nullable IntegerProperty findBitesProperty(BlockState state) {
         if (state.hasProperty(CakeBlock.BITES)) {
             return CakeBlock.BITES;

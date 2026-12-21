@@ -98,7 +98,7 @@ public class PlaceMatPacket {
                             ItemStack held = player.getMainHandItem();
                             int toPlaceCount = Math.min(message.count, held.getCount());
                             PlaceMatBlock pmbBlock = (PlaceMatBlock) pmbe.getBlockState().getBlock();
-                            int maxStack = Math.min(held.getMaxStackSize(), Math.min(pmbBlock.getMaxStackSize(), targetedRange[0].maxStackSize()));
+                            int maxStack = Math.min(held.getMaxStackSize(), Math.min(pmbBlock.getMaxStackSize(), Math.min(targetedRange[0].maxStackSize(), def.maxStackSize())));
                             toPlaceCount = Math.min(toPlaceCount, maxStack);
 
                             if (toPlaceCount > 0) {

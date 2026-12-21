@@ -89,6 +89,7 @@ public class PlaceMatDefinitionProvider implements DataProvider {
                 if (d.flat != null) json.addProperty("lay_flat", d.flat);
                 if (d.stackable != null) json.addProperty("stackable", d.stackable);
                 if (d.allowsStackingOnTop != null) json.addProperty("allows_stacking_on_top", d.allowsStackingOnTop);
+                if (d.maxStackSize != null) json.addProperty("max_stack_size", d.maxStackSize);
                 if (d.ignoreItemTints != null) json.addProperty("ignore_item_tints", d.ignoreItemTints);
                 if (d.fluidTextureIndex != null) json.addProperty("fluid_texture_index", d.fluidTextureIndex);
                 if (!d.tintColors.isEmpty()) {
@@ -180,6 +181,7 @@ public class PlaceMatDefinitionProvider implements DataProvider {
             if (def.flat != null) condObj.addProperty("lay_flat", def.flat);
             if (def.stackable != null) condObj.addProperty("stackable", def.stackable);
             if (def.allowsStackingOnTop != null) condObj.addProperty("allows_stacking_on_top", def.allowsStackingOnTop);
+            if (def.maxStackSize != null) condObj.addProperty("max_stack_size", def.maxStackSize);
             if (def.ignoreItemTints != null) condObj.addProperty("ignore_item_tints", def.ignoreItemTints);
             if (def.fluidTextureIndex != null) condObj.addProperty("fluid_texture_index", def.fluidTextureIndex);
             if (!def.tintColors.isEmpty()) {

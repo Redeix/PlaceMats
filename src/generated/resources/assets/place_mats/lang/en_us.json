@@ -73,6 +73,8 @@
   "place_mats.faux_key.space": "",
   "place_mats.hud.controls.title": "Placement Controls",
   "place_mats.hud.interaction.title": "Item Interaction Controls",
+  "place_mats.tooltip.cheese_slice.0": " with a knife in your off-hand to take a slice of cheese.",
+  "place_mats.tooltip.cheese_slice.1": "If sliced, the wheel will no longer continue aging!",
   "place_mats.tooltip.dynamic_materials": "§3This block has dynamic materials support!§r Use a §oCabinetmaker's Table§r to customize it's textures and tinting.",
   "place_mats.tooltip.key.explain": " to lock/unlock Place-Mat blocks. Preventing item insertion, extraction, and block destruction.",
   "place_mats.tooltip.key.joke": "Doesn't taste as good as bread...",

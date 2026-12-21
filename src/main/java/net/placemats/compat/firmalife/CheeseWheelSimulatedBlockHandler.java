@@ -4,6 +4,7 @@ import java.lang.reflect.Field;
 import java.util.List;
 import java.util.function.Supplier;
 
+import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.Nullable;
 
 import com.eerussianguy.firmalife.common.FLHelpers;
@@ -114,6 +115,11 @@ public class CheeseWheelSimulatedBlockHandler implements ISimulatedBlockHandler 
     }
 
     @Override
+    public boolean canPickup(PlaceMatBlockEntity placeMat, PlacedItem item) {
+        return false;
+    }
+
+    @Override
     public void onClimateChanged(PlaceMatBlockEntity placeMat, PlacedItem placedItem, boolean valid, boolean isCellar) {
         if (!isCellar) {
             return;
@@ -187,22 +193,27 @@ public class CheeseWheelSimulatedBlockHandler implements ISimulatedBlockHandler 
         if (state == null || !(state.getBlock() instanceof CheeseWheelBlock)) {
             return;
         }
-        if (state.getValue(CheeseWheelBlock.AGING)) {
+        if (state.getValue(CheeseWheelBlock.AGING) && state.getValue(CheeseWheelBlock.COUNT) == FULL_WHEEL_COUNT) {
             tooltip.add(Component.translatable("firmalife.jade.aging").withStyle(ChatFormatting.GREEN));
-            if (state.getValue(CheeseWheelBlock.COUNT) == FULL_WHEEL_COUNT) {
-                FoodAge age = state.getValue(CheeseWheelBlock.AGE);
-                if (age == FoodAge.FRESH || age == FoodAge.AGED) {
-                    int targetDays = age == FoodAge.FRESH ? FLConfig.SERVER.cheeseAgedDays.get() : FLConfig.SERVER.cheeseVintageDays.get();
-                    long targetTicks = (long) targetDays * ICalendar.TICKS_IN_DAY;
-                    long ticksLeft = Math.max(0L, targetTicks - placedItem.getTicksSinceCalendarUpdate(level));
-                    tooltip.add(Component.translatable("tfc.jade.time_left", Calendars.get(level).getTimeDelta(ticksLeft)));
-                }
+            FoodAge age = state.getValue(CheeseWheelBlock.AGE);
+            if (age == FoodAge.FRESH || age == FoodAge.AGED) {
+                int targetDays = age == FoodAge.FRESH ? FLConfig.SERVER.cheeseAgedDays.get() : FLConfig.SERVER.cheeseVintageDays.get();
+                long targetTicks = (long) targetDays * ICalendar.TICKS_IN_DAY;
+                long ticksLeft = Math.max(0L, targetTicks - placedItem.getTicksSinceCalendarUpdate(level));
+                tooltip.add(Component.translatable("tfc.jade.time_left", Calendars.get(level).getTimeDelta(ticksLeft)));
             }
         } else {
             tooltip.add(Component.translatable("firmalife.jade.not_aging").withStyle(ChatFormatting.GRAY));
         }
-        tooltip.add(Component.translatable("firmalife.jade.slices", state.getValue(CheeseWheelBlock.COUNT)));
         tooltip.add(Component.translatable("firmalife.jade.food_age", FLHelpers.translateEnum(state.getValue(CheeseWheelBlock.AGE))));
+
+        if (Screen.hasShiftDown()) {
+            tooltip.add(Component.translatable("firmalife.jade.slices", state.getValue(CheeseWheelBlock.COUNT)));
+            tooltip.add(Component.translatable("place_mats.tooltip.cheese_slice.0").withStyle(ChatFormatting.WHITE));
+            tooltip.add(Component.translatable("place_mats.tooltip.cheese_slice.1").withStyle(ChatFormatting.WHITE));
+        } else {
+            tooltip.add(Component.translatable("place_mats.tooltip.shift_hint").withStyle(ChatFormatting.YELLOW, ChatFormatting.ITALIC));
+        }
     }
 
     @SuppressWarnings("unchecked")

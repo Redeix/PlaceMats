@@ -87,6 +87,25 @@ public final class SimulatedBlockRegistry {
     }
 
     /**
+     * Checks whether the placed item can be extracted via right-click pickup.
+     * @param placeMat The placemat block entity.
+     * @param item The placed item.
+     * @return True if right-click pickup is allowed.
+     */
+    public static boolean canPickup(PlaceMatBlockEntity placeMat, PlacedItem item) {
+        BlockState state = item.getSimulatedState();
+        if (state == null) {
+            return true;
+        }
+        for (ISimulatedBlockHandler handler : HANDLERS) {
+            if (handler.supports(state)) {
+                return handler.canPickup(placeMat, item);
+            }
+        }
+        return true;
+    }
+
+    /**
      * Notifies the first matching handler of a climate validity change.
      * @param placeMat The placemat block entity.
      * @param item The placed item.

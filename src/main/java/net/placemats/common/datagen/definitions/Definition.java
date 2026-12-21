@@ -28,6 +28,7 @@ public class Definition {
     public Boolean flat;
     public Boolean stackable;
     public Boolean allowsStackingOnTop;
+    public Integer maxStackSize;
     public Boolean ignoreItemTints;
     public String fluidTextureIndex;
     public final Map<Integer, Integer> tintColors = new LinkedHashMap<>();
@@ -189,6 +190,11 @@ public class Definition {
 
     public Definition simulateBlock() {
         return simulateBlock(true);
+    }
+
+    public Definition maxStackSize(int maxStackSize) {
+        this.maxStackSize = maxStackSize;
+        return this;
     }
 
     public Definition ignoreItemTints(boolean ignoreItemTints) {

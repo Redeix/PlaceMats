@@ -24,7 +24,7 @@ public enum TFCDefinitions implements IPlaceMatDefinition {
     RED_APPLE(tfcFood3x3("tfc:food/red_apple", "red_apple")),
     GREEN_APPLE(tfcFood3x3("tfc:food/green_apple", "green_apple")),
     // Meals,
-    CAKE(new Definition("tfc:cake").size(0.45f, 0.45f, 0.25f).scale(0.5f).flat(false).simulateBlock()),
+    CAKE(new Definition("tfc:cake").size(0.45f, 0.45f, 0.25f).scale(0.5f).flat(false).maxStackSize(1).simulateBlock()),
     // Jars
     EMPTY_JAR(tfcJar("tfc:empty_jar", "tfc:block/jar/empty")),
     EMPTY_JAR_WITH_LID(tfcJar("tfc:empty_jar_with_lid", "tfc:block/jar"));

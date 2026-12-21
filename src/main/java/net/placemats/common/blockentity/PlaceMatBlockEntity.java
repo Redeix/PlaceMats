@@ -300,7 +300,8 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
                         }
                     }
                     if (range != null && isInsertable(range, stack)) {
-                        int maxStack = Math.min(stack.getMaxStackSize(), Math.min(pmb.getMaxStackSize(), range.maxStackSize()));
+                        DefinitionManager.PlaceMatDefinition targetDef = getEffectiveDefinition(target.stack, range, target.getSimulatedState());
+                        int maxStack = Math.min(stack.getMaxStackSize(), Math.min(pmb.getMaxStackSize(), Math.min(range.maxStackSize(), targetDef.maxStackSize())));
                         int space = maxStack - target.stack.getCount();
                         int toAdd = Math.min(space, stack.getCount());
                         if (toAdd > 0) {
@@ -345,7 +346,7 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
 
                         // We check if it can be placed at base level of the range.
                         if (canPlace(stack, pos, 0, range)) {
-                            int maxStack = Math.min(stack.getMaxStackSize(), Math.min(pmb.getMaxStackSize(), range.maxStackSize()));
+                            int maxStack = Math.min(stack.getMaxStackSize(), Math.min(pmb.getMaxStackSize(), Math.min(range.maxStackSize(), rangeDef.maxStackSize())));
                             int toPlaceCount = Math.min(stack.getCount(), maxStack);
                             if (!simulate) {
                                 ItemStack toPlace = stack.copy();
@@ -647,7 +648,8 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
                         if (placed.pos.x >= targetBox.minX && placed.pos.x <= targetBox.maxX &&
                                 placed.pos.y >= targetBox.minZ && placed.pos.y <= targetBox.maxZ) {
                             if (ItemHandlerHelper.canItemStacksStack(placed.stack, stack)) {
-                                int maxStackSize = Math.min(stack.getMaxStackSize(), Math.min(pmb != null ? pmb.getMaxStackSize() : 64, targetRange.maxStackSize()));
+                                DefinitionManager.PlaceMatDefinition placedDef = getEffectiveDefinition(placed.stack, targetRange, placed.getSimulatedState());
+                                int maxStackSize = Math.min(stack.getMaxStackSize(), Math.min(pmb != null ? pmb.getMaxStackSize() : 64, Math.min(targetRange.maxStackSize(), placedDef.maxStackSize())));
                                 return placed.stack.getCount() < maxStackSize;
                             }
                             return false;
@@ -809,7 +811,8 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
                                 placed.pos.y >= targetBox.minZ && placed.pos.y <= targetBox.maxZ) {
                             if (ItemHandlerHelper.canItemStacksStack(placed.stack, stack)) {
                                 PlaceMatBlock pmb2 = getBlockState().getBlock() instanceof PlaceMatBlock ? (PlaceMatBlock) getBlockState().getBlock() : null;
-                                int maxStack = Math.min(stack.getMaxStackSize(), Math.min(pmb2 != null ? pmb2.getMaxStackSize() : 64, targetRange.maxStackSize()));
+                                DefinitionManager.PlaceMatDefinition placedDef = getEffectiveDefinition(placed.stack, targetRange, placed.getSimulatedState());
+                                int maxStack = Math.min(stack.getMaxStackSize(), Math.min(pmb2 != null ? pmb2.getMaxStackSize() : 64, Math.min(targetRange.maxStackSize(), placedDef.maxStackSize())));
                                 int space = maxStack - placed.stack.getCount();
                                 int toAdd = Math.min(space, stack.getCount());
                                 if (toAdd > 0) {
@@ -1482,6 +1485,7 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
     }
 
     public static class PlacedItem {
+        @Getter
         private final PlaceMatBlockEntity parent;
         public ItemStack stack;
         public final Vec2 pos;

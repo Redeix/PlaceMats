@@ -106,7 +106,8 @@ public class PlaceMatRegistries {
             prov.add("place_mats.tooltip.tall_tables.desc1", "⏵ This Place-Mat block has an additional placement zone space above itself.");
             prov.add("place_mats.tooltip.tall_tables.desc2", "⏵ These two blocks are tied together mechanically. You can automatically insert/extract from either one.");
             prov.add("place_mats.tooltip.tall_tables.desc3", "⏵ If the top zone has no items, and you " + PlaceMatKeyMappings.mouseRMBIconCode + " either block with a §6Key§r to lock it, the top zone will be removed so that you may place other blocks in that space. Unlock it to return the zone.");
-
+            prov.add("place_mats.tooltip.cheese_slice.0", PlaceMatKeyMappings.mouseLMBIconCode + " with a knife in your off-hand to take a slice of cheese.");
+            prov.add("place_mats.tooltip.cheese_slice.1", "If sliced, the wheel will no longer continue aging!");
         });
     }
 }

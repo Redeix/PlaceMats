@@ -35,6 +35,8 @@ import net.placemats.common.block.PlaceMatBlock;
 import net.placemats.common.block.PlacementRange;
 import net.placemats.common.blockentity.PlaceMatBlockEntity;
 import net.placemats.common.data.PlaceMatTags;
+import net.placemats.common.data.resource.DefinitionManager;
+import net.placemats.common.simulation.SimulatedBlockRegistry;
 import net.placemats.config.PlaceMatConfig;
 
 @Mod.EventBusSubscriber(modid = PlaceMatMain.MOD_ID, value = Dist.CLIENT)
@@ -150,7 +152,9 @@ public class PlaceMatHudOverlay {
 
             List<Component> entries = new ArrayList<>();
             if (ctx.targetedRange() != null && !PlaceMatConfig.CLIENT.disableScoreboardControlsPanel.get()) {
-                addPlacementControlEntries(entries, ctx.targetedRange());
+                DefinitionManager.PlaceMatDefinition def = ctx.blockEntity().getEffectiveDefinition(held, ctx.targetedRange());
+                int maxStackSize = Math.min(held.getMaxStackSize(), Math.min(ctx.placeMatBlock().getMaxStackSize(), Math.min(ctx.targetedRange().maxStackSize(), def.maxStackSize())));
+                addPlacementControlEntries(entries, ctx.targetedRange(), maxStackSize);
             }
             return entries;
         } else if (held.isEmpty() && ctx.targetedItem() != null && ctx.targetedRange() != null) {
@@ -165,6 +169,10 @@ public class PlaceMatHudOverlay {
     }
 
     public static void addPlacementControlEntries(List<Component> entries, PlacementRange range) {
+        addPlacementControlEntries(entries, range, range.maxStackSize());
+    }
+
+    public static void addPlacementControlEntries(List<Component> entries, PlacementRange range, int maxStackSize) {
         if (range.restricted()) return;
         boolean keyboardRotation = !PlaceMatConfig.CLIENT.disableCombinationBasedRotationControls.get();
         boolean keyboardElevation = !PlaceMatConfig.CLIENT.disableCombinationBasedElevationControls.get();
@@ -265,7 +273,7 @@ public class PlaceMatHudOverlay {
         entries.add(Component.translatable("place_mats.tooltip.placemat.place", Component.translatable("place_mats.faux_key.rmb")));
 
         MutableComponent placeStackKeybind = Component.translatable("place_mats.faux_key.shift").append("+").append(Component.translatable("place_mats.faux_key.rmb"));
-        if (range.maxStackSize() > 1) {
+        if (maxStackSize > 1) {
             entries.add(Component.translatable("place_mats.tooltip.placemat.place_stack", placeStackKeybind));
         }
     }
@@ -275,14 +283,20 @@ public class PlaceMatHudOverlay {
         if (range.restricted()) return;
         entries.add(Component.empty());
 
-        // Remove Controls
-        entries.add(Component.translatable("place_mats.tooltip.placemat.remove", Component.translatable("place_mats.faux_key.rmb")));
+        if (SimulatedBlockRegistry.canPickup(item.getParent(), item)) {
+            // Remove Controls
+            entries.add(Component.translatable("place_mats.tooltip.placemat.remove", Component.translatable("place_mats.faux_key.rmb")));
 
-        MutableComponent placeStackKeybind = Component.translatable("place_mats.faux_key.shift").append("+").append(Component.translatable("place_mats.faux_key.rmb"));
-        if (range.maxStackSize() > 1) {
-            entries.add(Component.translatable("place_mats.tooltip.placemat.remove_stack", placeStackKeybind));
+            MutableComponent placeStackKeybind = Component.translatable("place_mats.faux_key.shift").append("+").append(Component.translatable("place_mats.faux_key.rmb"));
+            PlaceMatBlockEntity parent = item.getParent();
+            int pmbMaxStack = parent.getBlockState().getBlock() instanceof PlaceMatBlock pmb ? pmb.getMaxStackSize() : 64;
+            DefinitionManager.PlaceMatDefinition def = parent.getEffectiveDefinition(item.stack, range, item.getSimulatedState());
+            int maxStackSize = Math.min(item.stack.getMaxStackSize(), Math.min(pmbMaxStack, Math.min(range.maxStackSize(), def.maxStackSize())));
+            if (maxStackSize > 1) {
+                entries.add(Component.translatable("place_mats.tooltip.placemat.remove_stack", placeStackKeybind));
+            }
+            entries.add(Component.empty());
         }
-        entries.add(Component.empty());
 
         // Interact Controls
         entries.add(Component.translatable("place_mats.tooltip.placemat.use", Component.translatable("place_mats.faux_key.lmb")));

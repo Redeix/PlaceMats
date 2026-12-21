@@ -49,6 +49,16 @@ public interface ISimulatedBlockHandler {
     }
 
     /**
+     * Determines whether the placed item can be extracted via right-click pickup.
+     * @param placeMat The placemat block entity.
+     * @param item The placed item.
+     * @return True if right-click pickup is allowed.
+     */
+    default boolean canPickup(PlaceMatBlockEntity placeMat, PlacedItem item) {
+        return true;
+    }
+
+    /**
      * Called when the placemat's climate validity changes or when a simulated item is initialized.
      * @param placeMat The placemat block entity.
      * @param placedItem The placed item.

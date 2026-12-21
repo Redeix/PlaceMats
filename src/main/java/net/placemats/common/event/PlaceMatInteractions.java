@@ -93,6 +93,9 @@ public class PlaceMatInteractions {
             }
 
             if (held.isEmpty()) {
+                if (!SimulatedBlockRegistry.canPickup(placeMat, targeted)) {
+                    return InteractionResult.PASS;
+                }
                 if (player.isShiftKeyDown()) {
                     // Extract whole stack.
                     return onStackPickup(placeMat, player, targeted);
