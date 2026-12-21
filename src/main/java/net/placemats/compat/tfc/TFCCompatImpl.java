@@ -2,6 +2,7 @@ package net.placemats.compat.tfc;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.dries007.tfc.common.blocks.TFCCakeBlock;
 import net.dries007.tfc.common.capabilities.Capabilities;
 import net.dries007.tfc.common.capabilities.food.FoodCapability;
 import net.dries007.tfc.common.capabilities.food.FoodData;
@@ -9,6 +10,7 @@ import net.dries007.tfc.common.capabilities.food.FoodHandler;
 import net.dries007.tfc.common.capabilities.food.FoodTrait;
 import net.dries007.tfc.common.capabilities.food.IFood;
 import net.dries007.tfc.common.capabilities.food.Nutrient;
+import net.dries007.tfc.common.capabilities.food.TFCFoodData;
 import net.dries007.tfc.common.items.FluidContainerItem;
 import net.dries007.tfc.common.recipes.RecipeHelpers;
 import net.dries007.tfc.config.TFCConfig;
@@ -27,6 +29,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
@@ -39,6 +42,19 @@ import net.placemats.common.block.InvisibleMatBlock;
 import org.jetbrains.annotations.NotNull;
 
 public class TFCCompatImpl implements TFCCompat {
+
+    @Override
+    public boolean eatCakeSlice(Player player, BlockState state, int defaultNutrition, float defaultSaturation) {
+        if (player.getFoodData() instanceof TFCFoodData foodData) {
+            if (state.getBlock() instanceof TFCCakeBlock) {
+                foodData.eat(TFCCakeBlock.CAKE_EAT);
+            } else {
+                foodData.eat(new FoodData(defaultNutrition, 0f, defaultSaturation, 0f, 0f, 0f, 0f, 0f, 0));
+            }
+            return true;
+        }
+        return false;
+    }
 
     @Override
     public void applyTrait(ItemStack stack, ResourceLocation traitId) {

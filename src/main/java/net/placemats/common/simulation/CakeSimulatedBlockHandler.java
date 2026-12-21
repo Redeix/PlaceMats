@@ -21,6 +21,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 import net.placemats.common.blockentity.PlaceMatBlockEntity;
 import net.placemats.common.blockentity.PlaceMatBlockEntity.PlacedItem;
+import net.placemats.compat.tfc.TFCCompat;
 
 /**
  * Simulates eating slices from any {@link CakeBlock} or subclass placed on a placemat.
@@ -54,7 +55,9 @@ public class CakeSimulatedBlockHandler implements ISimulatedBlockHandler {
 
         BlockPos pos = placeMat.getBlockPos();
         player.awardStat(Stats.EAT_CAKE_SLICE);
-        player.getFoodData().eat(DEFAULT_NUTRITION, DEFAULT_SATURATION);
+        if (!TFCCompat.INSTANCE.eatCakeSlice(player, state, DEFAULT_NUTRITION, DEFAULT_SATURATION)) {
+            player.getFoodData().eat(DEFAULT_NUTRITION, DEFAULT_SATURATION);
+        }
         level.playSound(null, pos, SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 1.0F, 1.0F);
         level.gameEvent(player, GameEvent.EAT, pos);
 
@@ -71,6 +74,16 @@ public class CakeSimulatedBlockHandler implements ISimulatedBlockHandler {
         }
 
         return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public boolean shouldDropOriginalItem(PlaceMatBlockEntity placeMat, PlacedItem item) {
+        BlockState state = item.getSimulatedState();
+        if (state == null) {
+            return true;
+        }
+        IntegerProperty bitesProperty = findBitesProperty(state);
+        return bitesProperty != null && state.getValue(bitesProperty) == 0;
     }
 
     private static @Nullable IntegerProperty findBitesProperty(BlockState state) {

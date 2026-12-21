@@ -59,6 +59,7 @@ import net.placemats.common.block.PlacementRange;
 import net.placemats.common.data.PlaceMatTags;
 import net.placemats.common.data.resource.DefinitionManager;
 import net.placemats.common.simulation.SimulatedBlockHelper;
+import net.placemats.common.simulation.SimulatedBlockRegistry;
 import net.placemats.compat.firmalife.FirmaLifeCompat;
 import net.placemats.compat.tfc.TFCCompat;
 
@@ -392,7 +393,7 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
                 // Simulated Blockstates
                 PlacementRange range = getRangeForItem(item);
                 DefinitionManager.PlaceMatDefinition def = getEffectiveDefinition(stack, range, item.getSimulatedState());
-                if (def.simulateLootTable() && item.getSimulatedState() != null) {
+                if (def.simulateLootTable() && item.getSimulatedState() != null && !SimulatedBlockRegistry.shouldDropOriginalItem(PlaceMatBlockEntity.this, item)) {
                     if (!(level instanceof ServerLevel serverLevel)) {
                         return ItemStack.EMPTY;
                     }
@@ -1160,7 +1161,7 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
             for (PlacedItem placed : placedItems) {
                 PlacementRange range = getRangeForItem(placed);
                 DefinitionManager.PlaceMatDefinition def = getEffectiveDefinition(placed.stack, range, placed.getSimulatedState());
-                if (def.simulateLootTable() && placed.getSimulatedState() != null && level instanceof ServerLevel serverLevel) {
+                if (def.simulateLootTable() && placed.getSimulatedState() != null && !SimulatedBlockRegistry.shouldDropOriginalItem(this, placed) && level instanceof ServerLevel serverLevel) {
                     List<ItemStack> drops = SimulatedBlockHelper.getSimulatedDrops(this, placed, serverLevel, null);
                     for (ItemStack drop : drops) {
                         if (!drop.isEmpty()) {

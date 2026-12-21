@@ -8,7 +8,9 @@ import net.minecraft.world.level.Level;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import com.google.gson.JsonElement;
 import net.minecraftforge.fluids.FluidStack;
 import net.placemats.common.block.PlaceMatApronTableBlock;
@@ -22,6 +24,7 @@ import net.placemats.common.block.PlaceMatTallTableBlock;
 import net.placemats.common.block.InvisibleMatBlock;
 
 public class NoTFCCompat implements TFCCompat {
+    @Override public boolean eatCakeSlice(Player player, BlockState state, int defaultNutrition, float defaultSaturation) { return false; }
     @Override public void applyTrait(ItemStack stack, ResourceLocation traitId) {}
     @Override public void applyTrait(ItemStack stack, Object trait) {}
     @Override public void removeTrait(ItemStack stack, Object trait) {}

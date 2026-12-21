@@ -34,6 +34,17 @@ public interface ISimulatedBlockHandler {
     InteractionResult interact(PlaceMatBlockEntity placeMat, PlacedItem placedItem, Player player, InteractionHand hand, @Nullable BlockHitResult hit);
 
     /**
+     * Determines whether the original placed item stack should be returned instead of
+     * evaluating the simulated blockstate's loot table.
+     * @param placeMat The placemat block entity.
+     * @param item The placed item.
+     * @return True to return the original item stack instead of simulated loot drops.
+     */
+    default boolean shouldDropOriginalItem(PlaceMatBlockEntity placeMat, PlacedItem item) {
+        return false;
+    }
+
+    /**
      * Priority for handler resolution. Higher values run first.
      * @return The handler priority.
      */

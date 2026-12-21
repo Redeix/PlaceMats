@@ -61,4 +61,24 @@ public final class SimulatedBlockRegistry {
         }
         return InteractionResult.PASS;
     }
+
+    /**
+     * Checks whether the first matching handler wants the original item stack returned
+     * instead of evaluating the simulated blockstate's loot table.
+     * @param placeMat The placemat block entity.
+     * @param item The placed item.
+     * @return True if the original item stack should be returned.
+     */
+    public static boolean shouldDropOriginalItem(PlaceMatBlockEntity placeMat, PlacedItem item) {
+        BlockState state = item.getSimulatedState();
+        if (state == null) {
+            return true;
+        }
+        for (ISimulatedBlockHandler handler : HANDLERS) {
+            if (handler.supports(state)) {
+                return handler.shouldDropOriginalItem(placeMat, item);
+            }
+        }
+        return false;
+    }
 }

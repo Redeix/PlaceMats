@@ -71,7 +71,7 @@ public final class SimulatedBlockHelper {
      */
     public static List<ItemStack> getSimulatedDrops(PlaceMatBlockEntity placeMat, PlacedItem item, ServerLevel level, @Nullable Player player) {
         BlockState simulatedState = item.getSimulatedState();
-        if (simulatedState == null) {
+        if (simulatedState == null || SimulatedBlockRegistry.shouldDropOriginalItem(placeMat, item)) {
             return List.of(item.stack.copy());
         }
 

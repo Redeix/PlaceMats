@@ -10,11 +10,15 @@ import net.placemats.compat.ModCompat;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import com.google.gson.JsonElement;
 
 public interface TFCCompat {
     TFCCompat INSTANCE = ModCompat.TFC_LOADED ? new TFCCompatImpl() : new NoTFCCompat();
+
+    boolean eatCakeSlice(Player player, BlockState state, int defaultNutrition, float defaultSaturation);
 
     void applyTrait(ItemStack stack, ResourceLocation traitId);
     void applyTrait(ItemStack stack, Object trait);

@@ -617,7 +617,7 @@ public class PlaceMatInteractions {
         if (!be.getLevel().isClientSide) {
             PlacementRange range = be.getRangeForItem(item);
             DefinitionManager.PlaceMatDefinition def = be.getEffectiveDefinition(item.stack, range, item.getSimulatedState());
-            if (def.simulateLootTable() && item.getSimulatedState() != null && be.getLevel() instanceof ServerLevel serverLevel) {
+            if (def.simulateLootTable() && item.getSimulatedState() != null && !SimulatedBlockRegistry.shouldDropOriginalItem(be, item) && be.getLevel() instanceof ServerLevel serverLevel) {
                 List<ItemStack> drops = SimulatedBlockHelper.getSimulatedDrops(be, item, serverLevel, player);
                 be.removeItem(item, 1);
                 for (ItemStack drop : drops) {
@@ -643,7 +643,7 @@ public class PlaceMatInteractions {
         if (!be.getLevel().isClientSide) {
             PlacementRange range = be.getRangeForItem(item);
             DefinitionManager.PlaceMatDefinition def = be.getEffectiveDefinition(item.stack, range, item.getSimulatedState());
-            if (def.simulateLootTable() && item.getSimulatedState() != null && be.getLevel() instanceof ServerLevel serverLevel) {
+            if (def.simulateLootTable() && item.getSimulatedState() != null && !SimulatedBlockRegistry.shouldDropOriginalItem(be, item) && be.getLevel() instanceof ServerLevel serverLevel) {
                 List<ItemStack> drops = SimulatedBlockHelper.getSimulatedDrops(be, item, serverLevel, player);
                 be.removeItem(item);
                 for (ItemStack drop : drops) {
