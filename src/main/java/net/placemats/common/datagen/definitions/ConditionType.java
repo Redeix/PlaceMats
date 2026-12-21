@@ -15,6 +15,7 @@ public enum ConditionType {
     IS_ROTTEN(ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID, "is_rotten")),
     IS_PLACEMAT_BLOCK(ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID, "is_placemat_block")),
     IS_ITEM(ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID, "is_item")),
+    IS_BLOCK_STATE(ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID, "is_block_state")),
     NOT(ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID, "not"));
 
     private final ResourceLocation id;
@@ -32,6 +33,7 @@ public enum ConditionType {
         IS_ROTTEN,
         IS_PLACEMAT_BLOCK,
         IS_ITEM,
+        IS_BLOCK_STATE,
         NOT
     };
 
@@ -68,6 +70,7 @@ public enum ConditionType {
             case "is_rotten", "isrotten", "rotten" -> IS_ROTTEN;
             case "is_placemat_block", "isplacematblock", "placemat_block", "block" -> IS_PLACEMAT_BLOCK;
             case "is_item", "isitem", "item" -> IS_ITEM;
+            case "is_block_state", "isblockstate", "block_state", "blockstate", "state" -> IS_BLOCK_STATE;
             case "not", "not_condition", "notcondition", "inverse" -> NOT;
             default -> null;
         };

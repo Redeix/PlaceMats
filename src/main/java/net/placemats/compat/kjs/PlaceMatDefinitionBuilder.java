@@ -37,6 +37,10 @@ public class PlaceMatDefinitionBuilder {
     private final Map<Integer, Integer> tintColors = new LinkedHashMap<>();
     private Vector3f pos;
     private Vector3f rot;
+    private Boolean simulateBlockState;
+    private Boolean simulateLootTable;
+    private Boolean simulateInteraction;
+    private ResourceLocation simulatedBlock;
     private final JsonObject textures = new JsonObject();
     private final JsonObject texturesRotten = new JsonObject();
 
@@ -253,6 +257,53 @@ public class PlaceMatDefinitionBuilder {
         return this;
     }
 
+    @Info("Enables or disables blockstate simulation for this placed item.")
+    public PlaceMatDefinitionBuilder simulateBlockState(boolean simulate) {
+        this.simulateBlockState = simulate;
+        return this;
+    }
+
+    @Info("Enables blockstate simulation for this placed item.")
+    public PlaceMatDefinitionBuilder simulateBlockState() {
+        return simulateBlockState(true);
+    }
+
+    @Info("Enables or disables loot table evaluation on pickup/break for this placed item.")
+    public PlaceMatDefinitionBuilder simulateLootTable(boolean simulate) {
+        this.simulateLootTable = simulate;
+        return this;
+    }
+
+    @Info("Enables loot table evaluation on pickup/break for this placed item.")
+    public PlaceMatDefinitionBuilder simulateLootTable() {
+        return simulateLootTable(true);
+    }
+
+    @Info("Enables or disables simulated blockstate interaction events (ex. eating cake slices).")
+    public PlaceMatDefinitionBuilder simulateInteraction(boolean simulate) {
+        this.simulateInteraction = simulate;
+        return this;
+    }
+
+    @Info("Enables simulated blockstate interaction events (ex. eating cake slices).")
+    public PlaceMatDefinitionBuilder simulateInteraction() {
+        return simulateInteraction(true);
+    }
+
+    @Info("Sets the block ID to simulate instead of the item's default BlockItem block.")
+    public PlaceMatDefinitionBuilder simulatedBlock(Object block) {
+        this.simulatedBlock = block == null ? null : ResourceLocation.parse(block.toString());
+        return this;
+    }
+
+    @Info("Enables blockstate, loot table, and interaction simulation for this placed item.")
+    public PlaceMatDefinitionBuilder simulateBlock() {
+        this.simulateBlockState = true;
+        this.simulateLootTable = true;
+        this.simulateInteraction = true;
+        return this;
+    }
+
     public void apply(java.util.Map<Item, DefinitionManager.PlaceMatDefinition> definitions,
             java.util.Map<net.minecraft.tags.TagKey<Item>, DefinitionManager.PlaceMatDefinition> tagDefinitions) {
         if (item == null)
@@ -262,11 +313,13 @@ public class PlaceMatDefinitionBuilder {
         // If textures are overridden, the model ResourceLocation in the definition needs to point to the generated one.
         if (textures.size() > 0) {
             def = new DefinitionManager.PlaceMatDefinition(def.size(), ResourceLocation.fromNamespaceAndPath("place_mats", "place_mat_item/" + id.getPath()), def.modelRotten(), def.scale(),
-                    def.flat(), def.itemHeight(), def.stackable(), def.allowsStackingOnTop(), def.ignoreItemTints(), def.fluidTextureIndex(), def.tintColors(), pos, rot, java.util.List.of());
+                    def.flat(), def.itemHeight(), def.stackable(), def.allowsStackingOnTop(), def.ignoreItemTints(), def.fluidTextureIndex(), def.tintColors(), pos, rot,
+                    def.simulateBlockState(), def.simulateLootTable(), def.simulateInteraction(), def.simulatedBlock(), java.util.List.of());
         }
         if (texturesRotten.size() > 0) {
             def = new DefinitionManager.PlaceMatDefinition(def.size(), def.model(), ResourceLocation.fromNamespaceAndPath("place_mats", "place_mat_item/" + id.getPath() + "_rotten"), def.scale(),
-                    def.flat(), def.itemHeight(), def.stackable(), def.allowsStackingOnTop(), def.ignoreItemTints(), def.fluidTextureIndex(), def.tintColors(), pos, rot, java.util.List.of());
+                    def.flat(), def.itemHeight(), def.stackable(), def.allowsStackingOnTop(), def.ignoreItemTints(), def.fluidTextureIndex(), def.tintColors(), pos, rot,
+                    def.simulateBlockState(), def.simulateLootTable(), def.simulateInteraction(), def.simulatedBlock(), java.util.List.of());
         }
 
         if (item.startsWith("#")) {
@@ -287,7 +340,8 @@ public class PlaceMatDefinitionBuilder {
         return new DefinitionManager.PlaceMatDefinition(
                 new Vec2(itemWidth * (flat ? 0.75f : 1.0f), itemDepth * (flat ? 0.75f : 1.0f)),
                 model, modelRotten, itemScale != null ? itemScale : (flat ? 0.375f : 0.5f),
-                flat, itemHeight, stackable, allowsStackingOnTop, ignoreTints, fluidTextureIndex, tintColors.isEmpty() ? Map.of() : Map.copyOf(tintColors), pos, rot, java.util.List.of());
+                flat, itemHeight, stackable, allowsStackingOnTop, ignoreTints, fluidTextureIndex, tintColors.isEmpty() ? Map.of() : Map.copyOf(tintColors), pos, rot,
+                Boolean.TRUE.equals(simulateBlockState), Boolean.TRUE.equals(simulateLootTable), Boolean.TRUE.equals(simulateInteraction), simulatedBlock, java.util.List.of());
     }
 
     public void generateDataJsons(DataJsonGenerator generator) {
@@ -389,6 +443,14 @@ public class PlaceMatDefinitionBuilder {
             tintColors.forEach((idx, col) -> tints.addProperty(String.valueOf(idx), col));
             json.add("tint_colors", tints);
         }
+        if (simulateBlockState != null)
+            json.addProperty("simulate_block_state", simulateBlockState);
+        if (simulateLootTable != null)
+            json.addProperty("simulate_loot_table", simulateLootTable);
+        if (simulateInteraction != null)
+            json.addProperty("simulate_interaction", simulateInteraction);
+        if (simulatedBlock != null)
+            json.addProperty("simulated_block", simulatedBlock.toString());
         return json;
     }
 }

@@ -16,9 +16,12 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -55,6 +58,7 @@ import net.placemats.common.block.InvisibleMatBlock;
 import net.placemats.common.block.PlacementRange;
 import net.placemats.common.data.PlaceMatTags;
 import net.placemats.common.data.resource.DefinitionManager;
+import net.placemats.common.simulation.SimulatedBlockHelper;
 import net.placemats.compat.firmalife.FirmaLifeCompat;
 import net.placemats.compat.tfc.TFCCompat;
 
@@ -278,7 +282,7 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
             if (slot >= 0 && slot < placedItems.size()) {
                 PlacedItem target = placedItems.get(slot);
                 // Try to stack into existing item.
-                if (ItemHandlerHelper.canItemStacksStack(target.stack, stack)) {
+                if (ItemHandlerHelper.canItemStacksStack(target.stack, stack) && isDefaultSimulatedState(target)) {
                     // Find the range this item belongs to.
                     PlacementRange range = null;
                     for (PlacementRange r : pmb.getPlacementRanges(getBlockState())) {
@@ -384,6 +388,36 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
                 ItemStack stack = item.stack;
                 if (stack.isEmpty())
                     return ItemStack.EMPTY;
+
+                // Simulated Blockstates
+                PlacementRange range = getRangeForItem(item);
+                DefinitionManager.PlaceMatDefinition def = getEffectiveDefinition(stack, range, item.getSimulatedState());
+                if (def.simulateLootTable() && item.getSimulatedState() != null) {
+                    if (!(level instanceof ServerLevel serverLevel)) {
+                        return ItemStack.EMPTY;
+                    }
+                    List<ItemStack> drops = SimulatedBlockHelper.getSimulatedDrops(PlaceMatBlockEntity.this, item, serverLevel, null);
+                    if (drops.isEmpty()) {
+                        return ItemStack.EMPTY;
+                    }
+                    ItemStack drop = drops.get(0).copy();
+                    int extractAmount = Math.min(amount, drop.getCount());
+                    drop.setCount(extractAmount);
+                    if (!simulate) {
+                        if (extractAmount >= stack.getCount()) {
+                            placedItems.remove(slot);
+                        } else {
+                            stack.shrink(extractAmount);
+                        }
+                        updateTargetHeights();
+                        removeTraits(drop, range);
+                        setChanged();
+                        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+                    } else {
+                        removeTraits(drop, range);
+                    }
+                    return drop;
+                }
 
                 int extractAmount = Math.min(amount, stack.getCount());
                 ItemStack result = stack.copy();
@@ -796,7 +830,12 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
             ItemStack toPlace = stack.copy();
             applyTraits(toPlace, targetRange);
             float baseHeight = targetBox != null ? (float) targetBox.minY : 0.0625f;
-            placedItems.add(new PlacedItem(this, toPlace, effectivePos, finalRotation, finalPitch, finalRoll, manualHeight, baseHeight));
+            PlacedItem placedItem = new PlacedItem(this, toPlace, effectivePos, finalRotation, finalPitch, finalRoll, manualHeight, baseHeight);
+            DefinitionManager.PlaceMatDefinition effectiveDef = getEffectiveDefinition(toPlace, targetRange);
+            if (effectiveDef.simulateBlockState()) {
+                placedItem.setSimulatedState(SimulatedBlockHelper.resolveInitialBlockState(toPlace, effectiveDef));
+            }
+            placedItems.add(placedItem);
             updateTargetHeights();
             lastPlacementTick = level != null ? level.getGameTime() : -1;
             setChanged();
@@ -1009,13 +1048,22 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
     }
 
     public DefinitionManager.PlaceMatDefinition getEffectiveDefinition(ItemStack stack, @Nullable PlacementRange range) {
-        DefinitionManager.PlaceMatDefinition def = DefinitionManager.getEffectiveDefinition(stack, getBlockState(), range);
+        return getEffectiveDefinition(stack, range, null);
+    }
+
+    public DefinitionManager.PlaceMatDefinition getEffectiveDefinition(ItemStack stack, @Nullable PlacementRange range, @Nullable BlockState simulatedState) {
+        DefinitionManager.PlaceMatDefinition def = DefinitionManager.getEffectiveDefinition(stack, getBlockState(), range, simulatedState);
         if (getBlockState().getBlock() instanceof PlaceMatBlock pmb) {
             if (pmb.isDisableCustomModels() || (range != null && range.disableCustomModels())) {
                 return DefinitionManager.PlaceMatDefinition.DEFAULT(stack.getItem());
             }
         }
         return def;
+    }
+
+    private static boolean isDefaultSimulatedState(PlacedItem item) {
+        BlockState simulated = item.getSimulatedState();
+        return simulated == null || simulated.equals(simulated.getBlock().defaultBlockState());
     }
 
     public float getScaleMultiplier(@Nullable PlacementRange range) {
@@ -1110,8 +1158,20 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
     public void dropItems() {
         if (level != null) {
             for (PlacedItem placed : placedItems) {
-                removeTraits(placed.stack, getRangeForItem(placed));
-                Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), placed.stack);
+                PlacementRange range = getRangeForItem(placed);
+                DefinitionManager.PlaceMatDefinition def = getEffectiveDefinition(placed.stack, range, placed.getSimulatedState());
+                if (def.simulateLootTable() && placed.getSimulatedState() != null && level instanceof ServerLevel serverLevel) {
+                    List<ItemStack> drops = SimulatedBlockHelper.getSimulatedDrops(this, placed, serverLevel, null);
+                    for (ItemStack drop : drops) {
+                        if (!drop.isEmpty()) {
+                            removeTraits(drop, range);
+                            Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), drop);
+                        }
+                    }
+                } else {
+                    removeTraits(placed.stack, range);
+                    Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), placed.stack);
+                }
             }
             placedItems.clear();
         }
@@ -1177,6 +1237,9 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
             itemTag.putFloat("roll", placed.roll);
             itemTag.putFloat("height", placed.manualHeight);
             itemTag.putFloat("baseHeight", placed.baseHeight);
+            if (placed.getSimulatedState() != null) {
+                itemTag.put("SimulatedState", NbtUtils.writeBlockState(placed.getSimulatedState()));
+            }
             list.add(itemTag);
         }
         tag.put("Items", list);
@@ -1210,6 +1273,9 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
             float baseHeight = itemTag.contains("baseHeight") ? itemTag.getFloat("baseHeight") : 0.0625f;
 
             PlacedItem newItem = new PlacedItem(this, stack, new Vec2(x, y), rotation, pitch, roll, height, baseHeight);
+            if (itemTag.contains("SimulatedState", Tag.TAG_COMPOUND)) {
+                newItem.setSimulatedState(NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), itemTag.getCompound("SimulatedState")));
+            }
 
             for (int j = 0; j < oldItems.size(); j++) {
                 PlacedItem old = oldItems.get(j);
@@ -1387,6 +1453,10 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
         @Getter
         @Setter
         private float velocity;
+        @Getter
+        @Setter
+        @Nullable
+        private BlockState simulatedState;
 
         public PlacedItem(PlaceMatBlockEntity parent, ItemStack stack, Vec2 pos, float rotation, float pitch, float roll, float manualHeight, float baseHeight) {
             this.parent = parent;
@@ -1424,7 +1494,7 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
         }
 
         public DefinitionManager.PlaceMatDefinition getEffectiveDefinition() {
-            return parent.getEffectiveDefinition(stack, parent.getRangeForItem(this));
+            return parent.getEffectiveDefinition(stack, parent.getRangeForItem(this), simulatedState);
         }
 
         public AABB getLogicalBox() {

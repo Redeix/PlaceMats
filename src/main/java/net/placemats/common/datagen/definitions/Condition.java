@@ -119,6 +119,10 @@ public interface Condition {
         }
     }
 
+    static SimulatedBlockStateCondition isBlockState(String property, String value) {
+        return new SimulatedBlockStateCondition(property, value);
+    }
+
     static NotCondition not(Condition condition) {
         return new NotCondition(condition);
     }
@@ -191,6 +195,11 @@ public interface Condition {
                     throw new IllegalArgumentException("is_item condition must specify 'item' or 'tag'");
                 }
             }
+            case IS_BLOCK_STATE -> {
+                String property = json.get("property").getAsString();
+                String value = json.get("value").getAsString();
+                yield isBlockState(property, value);
+            }
             case NOT -> {
                 JsonObject valJson = json.has("value") ? json.getAsJsonObject("value") : (json.has("condition_value") ? json.getAsJsonObject("condition_value") : json);
                 yield new NotCondition(fromJson(valJson));
@@ -217,6 +226,7 @@ public interface Condition {
                 ResourceLocation loc = buffer.readResourceLocation();
                 yield isTag ? isItem(TagKey.create(Registries.ITEM, loc)) : isItem(loc);
             }
+            case IS_BLOCK_STATE -> isBlockState(buffer.readUtf(), buffer.readUtf());
             case NOT -> new NotCondition(decode(buffer));
         };
     }

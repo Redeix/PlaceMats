@@ -33,6 +33,10 @@ public class Definition {
     public final Map<Integer, Integer> tintColors = new LinkedHashMap<>();
     public Vector3f pos;
     public Vector3f rot;
+    public Boolean simulateBlockState;
+    public Boolean simulateLootTable;
+    public Boolean simulateInteraction;
+    public String simulatedBlock;
     private final List<ConditionDefinition> conditions = new ArrayList<>();
 
     public Definition() {
@@ -137,6 +141,54 @@ public class Definition {
     public Definition allowsStackingOnTop(boolean allowsStackingOnTop) {
         this.allowsStackingOnTop = allowsStackingOnTop;
         return this;
+    }
+
+    public Definition simulateBlockState(boolean simulateBlockState) {
+        this.simulateBlockState = simulateBlockState;
+        return this;
+    }
+
+    public Definition simulateBlockState() {
+        return simulateBlockState(true);
+    }
+
+    public Definition simulateLootTable(boolean simulateLootTable) {
+        this.simulateLootTable = simulateLootTable;
+        return this;
+    }
+
+    public Definition simulateLootTable() {
+        return simulateLootTable(true);
+    }
+
+    public Definition simulateInteraction(boolean simulateInteraction) {
+        this.simulateInteraction = simulateInteraction;
+        return this;
+    }
+
+    public Definition simulateInteraction() {
+        return simulateInteraction(true);
+    }
+
+    public Definition simulatedBlock(String simulatedBlock) {
+        this.simulatedBlock = simulatedBlock;
+        return this;
+    }
+
+    public Definition simulatedBlock(ResourceLocation simulatedBlock) {
+        this.simulatedBlock = simulatedBlock != null ? simulatedBlock.toString() : null;
+        return this;
+    }
+
+    public Definition simulateBlock(boolean simulate) {
+        this.simulateBlockState = simulate;
+        this.simulateLootTable = simulate;
+        this.simulateInteraction = simulate;
+        return this;
+    }
+
+    public Definition simulateBlock() {
+        return simulateBlock(true);
     }
 
     public Definition ignoreItemTints(boolean ignoreItemTints) {
@@ -364,6 +416,14 @@ public class Definition {
 
     public Definition notItem(String itemOrTag, Consumer<Definition> consumer) {
         return notCondition(Condition.isItem(itemOrTag), consumer);
+    }
+
+    public Definition isBlockState(String property, String value, Consumer<Definition> consumer) {
+        return condition(Condition.isBlockState(property, value), consumer);
+    }
+
+    public Definition notBlockState(String property, String value, Consumer<Definition> consumer) {
+        return notCondition(Condition.isBlockState(property, value), consumer);
     }
 
     public List<ConditionDefinition> getConditions() {

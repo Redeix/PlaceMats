@@ -110,6 +110,10 @@ public class PlaceMatDefinitionProvider implements DataProvider {
                     arr.add(d.rot.z);
                     json.add("rot", arr);
                 }
+                if (d.simulateBlockState != null) json.addProperty("simulate_block_state", d.simulateBlockState);
+                if (d.simulateLootTable != null) json.addProperty("simulate_loot_table", d.simulateLootTable);
+                if (d.simulateInteraction != null) json.addProperty("simulate_interaction", d.simulateInteraction);
+                if (d.simulatedBlock != null) json.addProperty("simulated_block", d.simulatedBlock);
 
                 if (!d.getConditions().isEmpty()) {
                     json.add("conditions", serializeConditions(d.getConditions()));
@@ -197,6 +201,10 @@ public class PlaceMatDefinitionProvider implements DataProvider {
                 arr.add(def.rot.z);
                 condObj.add("rot", arr);
             }
+            if (def.simulateBlockState != null) condObj.addProperty("simulate_block_state", def.simulateBlockState);
+            if (def.simulateLootTable != null) condObj.addProperty("simulate_loot_table", def.simulateLootTable);
+            if (def.simulateInteraction != null) condObj.addProperty("simulate_interaction", def.simulateInteraction);
+            if (def.simulatedBlock != null) condObj.addProperty("simulated_block", def.simulatedBlock);
             if (!def.getConditions().isEmpty()) {
                 condObj.add("conditions", serializeConditions(def.getConditions()));
             }

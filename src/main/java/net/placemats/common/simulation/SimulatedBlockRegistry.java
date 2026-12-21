@@ -1,0 +1,64 @@
+package net.placemats.common.simulation;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+import org.jetbrains.annotations.Nullable;
+
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+
+import net.placemats.common.blockentity.PlaceMatBlockEntity;
+import net.placemats.common.blockentity.PlaceMatBlockEntity.PlacedItem;
+
+/**
+ * Registry for {@link ISimulatedBlockHandler} implementations.
+ */
+public final class SimulatedBlockRegistry {
+
+    private static final List<ISimulatedBlockHandler> HANDLERS = new ArrayList<>();
+
+    static {
+        registerHandler(new CakeSimulatedBlockHandler());
+    }
+
+    private SimulatedBlockRegistry() {}
+
+    /**
+     * Registers a simulated block handler, ordered by descending priority.
+     * @param handler The handler to register.
+     */
+    public static void registerHandler(ISimulatedBlockHandler handler) {
+        HANDLERS.add(handler);
+        HANDLERS.sort(Comparator.comparingInt(ISimulatedBlockHandler::getPriority).reversed());
+    }
+
+    /**
+     * Sends an interaction to the first matching handler for the item's simulated state.
+     * @param placeMat The placemat block entity.
+     * @param placedItem The targeted placed item.
+     * @param player The interacting player.
+     * @param hand The hand used.
+     * @param hit Optional block hit result.
+     * @return The interaction result, or PASS if no handler handled it.
+     */
+    public static InteractionResult interact(PlaceMatBlockEntity placeMat, PlacedItem placedItem, Player player, InteractionHand hand, @Nullable BlockHitResult hit) {
+        BlockState state = placedItem.getSimulatedState();
+        if (state == null) {
+            return InteractionResult.PASS;
+        }
+        for (ISimulatedBlockHandler handler : HANDLERS) {
+            if (handler.supports(state)) {
+                InteractionResult result = handler.interact(placeMat, placedItem, player, hand, hit);
+                if (result != InteractionResult.PASS) {
+                    return result;
+                }
+            }
+        }
+        return InteractionResult.PASS;
+    }
+}

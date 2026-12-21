@@ -1,0 +1,13 @@
+{
+  "item": "tfc:cake",
+  "lay_flat": false,
+  "scale": 0.5,
+  "simulate_block_state": true,
+  "simulate_interaction": true,
+  "simulate_loot_table": true,
+  "size": [
+    0.45,
+    0.45,
+    0.25
+  ]
+}

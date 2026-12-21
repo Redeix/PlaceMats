@@ -19,6 +19,7 @@ import net.placemats.compat.tfc.TFCCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -42,7 +43,10 @@ import net.placemats.common.entity.SeatEntity;
 import net.placemats.common.blockentity.PlaceMatBlockEntity;
 import net.placemats.common.blockentity.PlaceMatBlockEntity.PlacedItem;
 import net.placemats.common.data.PlaceMatRecipeTypes;
+import net.placemats.common.data.resource.DefinitionManager;
 import net.placemats.common.recipe.PlaceMatRecipe;
+import net.placemats.common.simulation.SimulatedBlockHelper;
+import net.placemats.common.simulation.SimulatedBlockRegistry;
 import net.placemats.compat.kjs.KJSCompat;
 
 /**
@@ -432,6 +436,11 @@ public class PlaceMatInteractions {
                         return true;
                     }
 
+                    if (handleSimulatedInteraction(placeMat, player, InteractionHand.MAIN_HAND, targeted, hit) != InteractionResult.PASS) {
+                        placeMat.markInteracted();
+                        return true;
+                    }
+
                     if (handleEatDrink(placeMat, player, targeted, level) != InteractionResult.PASS) {
                         placeMat.markInteracted();
                         return true;
@@ -606,6 +615,20 @@ public class PlaceMatInteractions {
     public static InteractionResult onPickup(PlaceMatBlockEntity be, Player player, PlacedItem item) {
         assert be.getLevel() != null;
         if (!be.getLevel().isClientSide) {
+            PlacementRange range = be.getRangeForItem(item);
+            DefinitionManager.PlaceMatDefinition def = be.getEffectiveDefinition(item.stack, range, item.getSimulatedState());
+            if (def.simulateLootTable() && item.getSimulatedState() != null && be.getLevel() instanceof ServerLevel serverLevel) {
+                List<ItemStack> drops = SimulatedBlockHelper.getSimulatedDrops(be, item, serverLevel, player);
+                be.removeItem(item, 1);
+                for (ItemStack drop : drops) {
+                    if (!drop.isEmpty()) {
+                        be.removeTraitsFromStack(drop, item);
+                        ItemHandlerHelper.giveItemToPlayer(player, drop);
+                    }
+                }
+                return InteractionResult.sidedSuccess(false);
+            }
+
             ItemStack toGive = item.stack.copy();
             toGive.setCount(1);
             be.removeTraitsFromStack(toGive, item);
@@ -618,11 +641,40 @@ public class PlaceMatInteractions {
     public static InteractionResult onStackPickup(PlaceMatBlockEntity be, Player player, PlacedItem item) {
         assert be.getLevel() != null;
         if (!be.getLevel().isClientSide) {
+            PlacementRange range = be.getRangeForItem(item);
+            DefinitionManager.PlaceMatDefinition def = be.getEffectiveDefinition(item.stack, range, item.getSimulatedState());
+            if (def.simulateLootTable() && item.getSimulatedState() != null && be.getLevel() instanceof ServerLevel serverLevel) {
+                List<ItemStack> drops = SimulatedBlockHelper.getSimulatedDrops(be, item, serverLevel, player);
+                be.removeItem(item);
+                for (ItemStack drop : drops) {
+                    if (!drop.isEmpty()) {
+                        be.removeTraitsFromStack(drop, item);
+                        ItemHandlerHelper.giveItemToPlayer(player, drop);
+                    }
+                }
+                return InteractionResult.sidedSuccess(false);
+            }
+
             ItemStack stack = item.stack;
             be.removeItem(item);
             ItemHandlerHelper.giveItemToPlayer(player, stack);
         }
         return InteractionResult.sidedSuccess(be.getLevel().isClientSide);
+    }
+
+    /**
+     * Dispatches left-click interactions to simulated blockstate handlers when enabled on the item's definition.
+     */
+    public static InteractionResult handleSimulatedInteraction(PlaceMatBlockEntity placeMat, Player player, InteractionHand hand, PlacedItem targeted, @Nullable BlockHitResult hit) {
+        if (targeted.getSimulatedState() == null || PlaceMatBlock.preventsInteraction(placeMat.getBlockState())) {
+            return InteractionResult.PASS;
+        }
+        PlacementRange range = placeMat.getRangeForItem(targeted);
+        DefinitionManager.PlaceMatDefinition def = placeMat.getEffectiveDefinition(targeted.stack, range, targeted.getSimulatedState());
+        if (!def.simulateInteraction()) {
+            return InteractionResult.PASS;
+        }
+        return SimulatedBlockRegistry.interact(placeMat, targeted, player, hand, hit);
     }
 
     public static InteractionResult handleEatDrink(PlaceMatBlockEntity pmbe, Player player, PlacedItem targeted, Level level) {

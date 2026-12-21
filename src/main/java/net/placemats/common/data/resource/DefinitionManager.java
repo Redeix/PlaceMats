@@ -105,8 +105,12 @@ public class DefinitionManager extends SimpleJsonResourceReloadListener {
     }
 
     public static PlaceMatDefinition getEffectiveDefinition(ItemStack stack, @Nullable BlockState state, @Nullable PlacementRange range) {
+        return getEffectiveDefinition(stack, state, range, null);
+    }
+
+    public static PlaceMatDefinition getEffectiveDefinition(ItemStack stack, @Nullable BlockState state, @Nullable PlacementRange range, @Nullable BlockState simulatedState) {
         PlaceMatDefinition def = getDefinition(stack.getItem());
-        ConditionContext context = ConditionContext.of(stack, state, range);
+        ConditionContext context = ConditionContext.of(stack, state, range, simulatedState);
         return def.resolve(context);
     }
 
@@ -294,8 +298,21 @@ public class DefinitionManager extends SimpleJsonResourceReloadListener {
         Map<Integer, Integer> tintColors = parseTintColors(json);
         Vector3f pos = parseVector3f(json, "pos", "offset", "position");
         Vector3f rot = parseVector3f(json, "rot", "rotation");
+        boolean simulateBlockState = Boolean.TRUE.equals(parseOptionalBoolean(json, "simulate_block_state", "simulate_blockstate", "simulate_block"));
+        boolean simulateLootTable = Boolean.TRUE.equals(parseOptionalBoolean(json, "simulate_loot_table", "simulate_loot", "use_loot_table"));
+        boolean simulateInteraction = Boolean.TRUE.equals(parseOptionalBoolean(json, "simulate_interaction", "simulate_interactions"));
+        ResourceLocation simulatedBlock = json.has("simulated_block") ? ResourceLocation.parse(json.get("simulated_block").getAsString()) : null;
         List<PlaceMatConditionDefinition> conditions = parseConditions(json);
-        return new PlaceMatDefinition(new Vec2(width * (flat ? 0.75f : 1.0f), depth * (flat ? 0.75f : 1.0f)), model, modelRotten, scale, flat, itemHeight, stackable, allowsStackingOnTop, ignoreItemTints, fluidTextureIndex, tintColors, pos, rot, conditions);
+        return new PlaceMatDefinition(new Vec2(width * (flat ? 0.75f : 1.0f), depth * (flat ? 0.75f : 1.0f)), model, modelRotten, scale, flat, itemHeight, stackable, allowsStackingOnTop, ignoreItemTints, fluidTextureIndex, tintColors, pos, rot, simulateBlockState, simulateLootTable, simulateInteraction, simulatedBlock, conditions);
+    }
+
+    private static @Nullable Boolean parseOptionalBoolean(JsonObject json, String... keys) {
+        for (String key : keys) {
+            if (json.has(key)) {
+                return json.get(key).getAsBoolean();
+            }
+        }
+        return null;
     }
 
     public static Vector3f parseVector3f(JsonObject json, String primaryKey, String... alternateKeys) {
@@ -431,8 +448,12 @@ public class DefinitionManager extends SimpleJsonResourceReloadListener {
                 Map<Integer, Integer> tintColors = parseTintColors(condObj);
                 Vector3f pos = parseVector3f(condObj, "pos", "offset", "position");
                 Vector3f rot = parseVector3f(condObj, "rot", "rotation");
+                Boolean simulateBlockState = parseOptionalBoolean(condObj, "simulate_block_state", "simulate_blockstate", "simulate_block");
+                Boolean simulateLootTable = parseOptionalBoolean(condObj, "simulate_loot_table", "simulate_loot", "use_loot_table");
+                Boolean simulateInteraction = parseOptionalBoolean(condObj, "simulate_interaction", "simulate_interactions");
+                ResourceLocation simulatedBlock = condObj.has("simulated_block") ? ResourceLocation.parse(condObj.get("simulated_block").getAsString()) : null;
                 List<PlaceMatConditionDefinition> nested = parseConditions(condObj);
-                list.add(new PlaceMatConditionDefinition(condition, size, model, scale, flat, itemHeight, stackable, allowsStackingOnTop, ignoreItemTints, fluidTextureIndex, tintColors.isEmpty() ? null : tintColors, pos, rot, nested));
+                list.add(new PlaceMatConditionDefinition(condition, size, model, scale, flat, itemHeight, stackable, allowsStackingOnTop, ignoreItemTints, fluidTextureIndex, tintColors.isEmpty() ? null : tintColors, pos, rot, simulateBlockState, simulateLootTable, simulateInteraction, simulatedBlock, nested));
             }
         }
         return list;
@@ -452,6 +473,10 @@ public class DefinitionManager extends SimpleJsonResourceReloadListener {
             @Nullable Map<Integer, Integer> tintColors,
             @Nullable Vector3f pos,
             @Nullable Vector3f rot,
+            @Nullable Boolean simulateBlockState,
+            @Nullable Boolean simulateLootTable,
+            @Nullable Boolean simulateInteraction,
+            @Nullable ResourceLocation simulatedBlock,
             List<PlaceMatConditionDefinition> conditions) {
 
         public PlaceMatConditionDefinition(
@@ -462,8 +487,26 @@ public class DefinitionManager extends SimpleJsonResourceReloadListener {
                 @Nullable Boolean flat,
                 @Nullable Float itemHeight,
                 @Nullable Boolean stackable,
+                @Nullable Boolean allowsStackingOnTop,
+                @Nullable Boolean ignoreItemTints,
+                @Nullable String fluidTextureIndex,
+                @Nullable Map<Integer, Integer> tintColors,
+                @Nullable Vector3f pos,
+                @Nullable Vector3f rot,
+                List<PlaceMatConditionDefinition> conditions) {
+            this(condition, size, model, scale, flat, itemHeight, stackable, allowsStackingOnTop, ignoreItemTints, fluidTextureIndex, tintColors, pos, rot, null, null, null, null, conditions);
+        }
+
+        public PlaceMatConditionDefinition(
+                Condition condition,
+                @Nullable Vec2 size,
+                @Nullable ResourceLocation model,
+                @Nullable Float scale,
+                @Nullable Boolean flat,
+                @Nullable Float itemHeight,
+                @Nullable Boolean stackable,
                 @Nullable Boolean allowsStackingOnTop) {
-            this(condition, size, model, scale, flat, itemHeight, stackable, allowsStackingOnTop, null, null, null, null, null, List.of());
+            this(condition, size, model, scale, flat, itemHeight, stackable, allowsStackingOnTop, null, null, null, null, null, null, null, null, null, List.of());
         }
 
         public PlaceMatConditionDefinition(
@@ -476,7 +519,7 @@ public class DefinitionManager extends SimpleJsonResourceReloadListener {
                 @Nullable Boolean stackable,
                 @Nullable Boolean allowsStackingOnTop,
                 List<PlaceMatConditionDefinition> conditions) {
-            this(condition, size, model, scale, flat, itemHeight, stackable, allowsStackingOnTop, null, null, null, null, null, conditions);
+            this(condition, size, model, scale, flat, itemHeight, stackable, allowsStackingOnTop, null, null, null, null, null, null, null, null, null, conditions);
         }
 
         public PlaceMatConditionDefinition(
@@ -491,7 +534,7 @@ public class DefinitionManager extends SimpleJsonResourceReloadListener {
                 @Nullable String fluidTextureIndex,
                 @Nullable Map<Integer, Integer> tintColors,
                 List<PlaceMatConditionDefinition> conditions) {
-            this(condition, size, model, scale, flat, itemHeight, stackable, allowsStackingOnTop, null, fluidTextureIndex, tintColors, null, null, conditions);
+            this(condition, size, model, scale, flat, itemHeight, stackable, allowsStackingOnTop, null, fluidTextureIndex, tintColors, null, null, null, null, null, null, conditions);
         }
     }
 
@@ -509,22 +552,30 @@ public class DefinitionManager extends SimpleJsonResourceReloadListener {
             Map<Integer, Integer> tintColors,
             @Nullable Vector3f pos,
             @Nullable Vector3f rot,
+            boolean simulateBlockState,
+            boolean simulateLootTable,
+            boolean simulateInteraction,
+            @Nullable ResourceLocation simulatedBlock,
             List<PlaceMatConditionDefinition> conditions) {
 
+        public PlaceMatDefinition(Vec2 size, ResourceLocation model, ResourceLocation modelRotten, float scale, boolean flat, @Nullable Float itemHeight, boolean stackable, boolean allowsStackingOnTop, boolean ignoreItemTints, @Nullable String fluidTextureIndex, Map<Integer, Integer> tintColors, @Nullable Vector3f pos, @Nullable Vector3f rot, List<PlaceMatConditionDefinition> conditions) {
+            this(size, model, modelRotten, scale, flat, itemHeight, stackable, allowsStackingOnTop, ignoreItemTints, fluidTextureIndex, tintColors, pos, rot, false, false, false, null, conditions);
+        }
+
         public PlaceMatDefinition(Vec2 size, ResourceLocation model, ResourceLocation modelRotten, float scale, boolean flat, @Nullable Float itemHeight, boolean stackable, boolean allowsStackingOnTop) {
-            this(size, model, modelRotten, scale, flat, itemHeight, stackable, allowsStackingOnTop, false, null, Map.of(), null, null, List.of());
+            this(size, model, modelRotten, scale, flat, itemHeight, stackable, allowsStackingOnTop, false, null, Map.of(), null, null, false, false, false, null, List.of());
         }
 
         public PlaceMatDefinition(Vec2 size, ResourceLocation model, ResourceLocation modelRotten, float scale, boolean flat, @Nullable Float itemHeight, boolean stackable, boolean allowsStackingOnTop, List<PlaceMatConditionDefinition> conditions) {
-            this(size, model, modelRotten, scale, flat, itemHeight, stackable, allowsStackingOnTop, false, null, Map.of(), null, null, conditions);
+            this(size, model, modelRotten, scale, flat, itemHeight, stackable, allowsStackingOnTop, false, null, Map.of(), null, null, false, false, false, null, conditions);
         }
 
         public PlaceMatDefinition(Vec2 size, ResourceLocation model, ResourceLocation modelRotten, float scale, boolean flat, @Nullable Float itemHeight, boolean stackable, boolean allowsStackingOnTop, @Nullable String fluidTextureIndex, Map<Integer, Integer> tintColors, List<PlaceMatConditionDefinition> conditions) {
-            this(size, model, modelRotten, scale, flat, itemHeight, stackable, allowsStackingOnTop, false, fluidTextureIndex, tintColors, null, null, conditions);
+            this(size, model, modelRotten, scale, flat, itemHeight, stackable, allowsStackingOnTop, false, fluidTextureIndex, tintColors, null, null, false, false, false, null, conditions);
         }
 
         public PlaceMatDefinition(Vec2 size, ResourceLocation model, ResourceLocation modelRotten, float scale, boolean flat, @Nullable Float itemHeight, boolean stackable, boolean allowsStackingOnTop, @Nullable String fluidTextureIndex, Map<Integer, Integer> tintColors, @Nullable Vector3f pos, @Nullable Vector3f rot, List<PlaceMatConditionDefinition> conditions) {
-            this(size, model, modelRotten, scale, flat, itemHeight, stackable, allowsStackingOnTop, false, fluidTextureIndex, tintColors, pos, rot, conditions);
+            this(size, model, modelRotten, scale, flat, itemHeight, stackable, allowsStackingOnTop, false, fluidTextureIndex, tintColors, pos, rot, false, false, false, null, conditions);
         }
 
         public static PlaceMatDefinition DEFAULT(Item item) {
@@ -534,7 +585,7 @@ public class DefinitionManager extends SimpleJsonResourceReloadListener {
             boolean flat = !isBlock || isFood;
             float scale = flat ? 0.375f : 0.5f;
             float size = flat ? 0.1875f : 0.25f;
-            return new PlaceMatDefinition(new Vec2(size, size), null, null, scale, flat, null, true, true, false, null, Map.of(), null, null, List.of());
+            return new PlaceMatDefinition(new Vec2(size, size), null, null, scale, flat, null, true, true, false, null, Map.of(), null, null, false, false, false, null, List.of());
         }
 
         public float getItemHeight() {
@@ -595,6 +646,10 @@ public class DefinitionManager extends SimpleJsonResourceReloadListener {
             Map<Integer, Integer> effectiveTintColors = new HashMap<>(this.tintColors != null ? this.tintColors : Map.of());
             Vector3f effectivePos = this.pos;
             Vector3f effectiveRot = this.rot;
+            boolean effectiveSimulateBlockState = this.simulateBlockState;
+            boolean effectiveSimulateLootTable = this.simulateLootTable;
+            boolean effectiveSimulateInteraction = this.simulateInteraction;
+            ResourceLocation effectiveSimulatedBlock = this.simulatedBlock;
 
             MatchedOverride bestSize = matched.stream().filter(m -> m.def.size() != null).max(comparator).orElse(null);
             if (bestSize != null) effectiveSize = bestSize.def.size();
@@ -633,7 +688,19 @@ public class DefinitionManager extends SimpleJsonResourceReloadListener {
             MatchedOverride bestRot = matched.stream().filter(m -> m.def.rot() != null).max(comparator).orElse(null);
             if (bestRot != null) effectiveRot = bestRot.def.rot();
 
-            return new PlaceMatDefinition(effectiveSize, effectiveModel, this.modelRotten, effectiveScale, effectiveFlat, effectiveItemHeight, effectiveStackable, effectiveAllowsStackingOnTop, effectiveIgnoreItemTints, effectiveFluidTextureIndex, effectiveTintColors.isEmpty() ? Map.of() : Collections.unmodifiableMap(effectiveTintColors), effectivePos, effectiveRot, List.of());
+            MatchedOverride bestSimBlockState = matched.stream().filter(m -> m.def.simulateBlockState() != null).max(comparator).orElse(null);
+            if (bestSimBlockState != null && bestSimBlockState.def.simulateBlockState() != null) effectiveSimulateBlockState = bestSimBlockState.def.simulateBlockState();
+
+            MatchedOverride bestSimLoot = matched.stream().filter(m -> m.def.simulateLootTable() != null).max(comparator).orElse(null);
+            if (bestSimLoot != null && bestSimLoot.def.simulateLootTable() != null) effectiveSimulateLootTable = bestSimLoot.def.simulateLootTable();
+
+            MatchedOverride bestSimInteract = matched.stream().filter(m -> m.def.simulateInteraction() != null).max(comparator).orElse(null);
+            if (bestSimInteract != null && bestSimInteract.def.simulateInteraction() != null) effectiveSimulateInteraction = bestSimInteract.def.simulateInteraction();
+
+            MatchedOverride bestSimBlock = matched.stream().filter(m -> m.def.simulatedBlock() != null).max(comparator).orElse(null);
+            if (bestSimBlock != null) effectiveSimulatedBlock = bestSimBlock.def.simulatedBlock();
+
+            return new PlaceMatDefinition(effectiveSize, effectiveModel, this.modelRotten, effectiveScale, effectiveFlat, effectiveItemHeight, effectiveStackable, effectiveAllowsStackingOnTop, effectiveIgnoreItemTints, effectiveFluidTextureIndex, effectiveTintColors.isEmpty() ? Map.of() : Collections.unmodifiableMap(effectiveTintColors), effectivePos, effectiveRot, effectiveSimulateBlockState, effectiveSimulateLootTable, effectiveSimulateInteraction, effectiveSimulatedBlock, List.of());
         }
     }
 }

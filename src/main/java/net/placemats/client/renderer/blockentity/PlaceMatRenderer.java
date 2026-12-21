@@ -64,6 +64,7 @@ import net.placemats.common.block.PlacementRange;
 import net.placemats.common.blockentity.PlaceMatBlockEntity;
 import net.placemats.common.blockentity.PlaceMatBlockEntity.PlacedItem;
 import net.placemats.common.data.resource.DefinitionManager;
+import net.placemats.common.simulation.SimulatedBlockHelper;
 import net.placemats.compat.tfc.TFCCompat;
 
 @SuppressWarnings({"deprecation", "unused"})
@@ -107,7 +108,7 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
             float elevation = be.getEffectiveElevation(range);
             float[] rotation = be.getEffectiveRotation(range);
 
-            DefinitionManager.PlaceMatDefinition def = be.getEffectiveDefinition(stackToRender, range);
+            DefinitionManager.PlaceMatDefinition def = be.getEffectiveDefinition(stackToRender, range, placed.getSimulatedState());
             if (disableCustomModels) {
                 def = DefinitionManager.PlaceMatDefinition.DEFAULT(stackToRender.getItem());
             }
@@ -143,15 +144,15 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
             if (!disableCustomModels && def.modelRotten() != null && TFCCompat.INSTANCE.isRotten(stackToRender)) {
                 model = itemRenderer.getItemModelShaper().getModelManager().getModel(def.modelRotten());
                 if (model == itemRenderer.getItemModelShaper().getModelManager().getMissingModel()) {
-                    model = itemRenderer.getModel(stackToRender, be.getLevel(), null, (int) be.getBlockPos().asLong());
+                    model = resolvePlacedFallbackModel(stackToRender, placed.getSimulatedState(), be, disableCustomModels);
                 }
             } else if (!disableCustomModels && def.model() != null) {
                 model = itemRenderer.getItemModelShaper().getModelManager().getModel(def.model());
                 if (model == itemRenderer.getItemModelShaper().getModelManager().getMissingModel()) {
-                    model = itemRenderer.getModel(stackToRender, be.getLevel(), null, (int) be.getBlockPos().asLong());
+                    model = resolvePlacedFallbackModel(stackToRender, placed.getSimulatedState(), be, disableCustomModels);
                 }
             } else {
-                model = itemRenderer.getModel(stackToRender, be.getLevel(), null, (int) be.getBlockPos().asLong());
+                model = resolvePlacedFallbackModel(stackToRender, placed.getSimulatedState(), be, disableCustomModels);
             }
             if (!disableCustomModels) {
                 model = getTransformedModel(model, def, stackToRender);
@@ -242,18 +243,19 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
         poseStack.translate(offsetX, offsetY - localHalfHeight, offsetZ);
 
         BakedModel model;
+        BlockState previewSimulatedState = (!disableCustomModels && def.simulateBlockState()) ? SimulatedBlockHelper.resolveInitialBlockState(stack, def) : null;
         if (!disableCustomModels && def.modelRotten() != null && TFCCompat.INSTANCE.isRotten(stack)) {
             model = itemRenderer.getItemModelShaper().getModelManager().getModel(def.modelRotten());
             if (model == itemRenderer.getItemModelShaper().getModelManager().getMissingModel()) {
-                model = itemRenderer.getModel(stack, null, null, 0);
+                model = resolvePlacedFallbackModel(itemRenderer, stack, previewSimulatedState, null, disableCustomModels);
             }
         } else if (!disableCustomModels && def.model() != null) {
             model = itemRenderer.getItemModelShaper().getModelManager().getModel(def.model());
             if (model == itemRenderer.getItemModelShaper().getModelManager().getMissingModel()) {
-                model = itemRenderer.getModel(stack, null, null, 0);
+                model = resolvePlacedFallbackModel(itemRenderer, stack, previewSimulatedState, null, disableCustomModels);
             }
         } else {
-            model = itemRenderer.getModel(stack, null, null, 0);
+            model = resolvePlacedFallbackModel(itemRenderer, stack, previewSimulatedState, null, disableCustomModels);
         }
         if (!disableCustomModels) {
             model = getTransformedModel(model, def, stack);
@@ -307,6 +309,20 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
         }
 
         poseStack.popPose();
+    }
+
+    private BakedModel resolvePlacedFallbackModel(ItemStack stack, @Nullable BlockState simulatedState, @Nullable PlaceMatBlockEntity be, boolean disableCustomModels) {
+        return resolvePlacedFallbackModel(itemRenderer, stack, simulatedState, be, disableCustomModels);
+    }
+
+    private static BakedModel resolvePlacedFallbackModel(ItemRenderer itemRenderer, ItemStack stack, @Nullable BlockState simulatedState, @Nullable PlaceMatBlockEntity be, boolean disableCustomModels) {
+        if (!disableCustomModels && simulatedState != null) {
+            BakedModel blockModel = Minecraft.getInstance().getBlockRenderer().getBlockModel(simulatedState);
+            if (blockModel != itemRenderer.getItemModelShaper().getModelManager().getMissingModel()) {
+                return blockModel;
+            }
+        }
+        return itemRenderer.getModel(stack, be != null ? be.getLevel() : null, null, be != null ? (int) be.getBlockPos().asLong() : 0);
     }
 
     public static TextureAtlasSprite getBlockAtlasSprite(ResourceLocation textureLocation) {

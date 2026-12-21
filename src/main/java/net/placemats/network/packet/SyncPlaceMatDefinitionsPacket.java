@@ -80,6 +80,13 @@ public class SyncPlaceMatDefinitionsPacket {
             buffer.writeFloat(def.rot().y);
             buffer.writeFloat(def.rot().z);
         }
+        buffer.writeBoolean(def.simulateBlockState());
+        buffer.writeBoolean(def.simulateLootTable());
+        buffer.writeBoolean(def.simulateInteraction());
+        buffer.writeBoolean(def.simulatedBlock() != null);
+        if (def.simulatedBlock() != null) {
+            buffer.writeResourceLocation(def.simulatedBlock());
+        }
         buffer.writeInt(def.conditions().size());
         for (DefinitionManager.PlaceMatConditionDefinition condDef : def.conditions()) {
             encodeConditionDefinition(condDef, buffer);
@@ -136,6 +143,18 @@ public class SyncPlaceMatDefinitionsPacket {
             buffer.writeFloat(def.rot().y);
             buffer.writeFloat(def.rot().z);
         }
+        buffer.writeBoolean(def.simulateBlockState() != null);
+        if (def.simulateBlockState() != null)
+            buffer.writeBoolean(def.simulateBlockState());
+        buffer.writeBoolean(def.simulateLootTable() != null);
+        if (def.simulateLootTable() != null)
+            buffer.writeBoolean(def.simulateLootTable());
+        buffer.writeBoolean(def.simulateInteraction() != null);
+        if (def.simulateInteraction() != null)
+            buffer.writeBoolean(def.simulateInteraction());
+        buffer.writeBoolean(def.simulatedBlock() != null);
+        if (def.simulatedBlock() != null)
+            buffer.writeResourceLocation(def.simulatedBlock());
         buffer.writeInt(def.conditions().size());
         for (DefinitionManager.PlaceMatConditionDefinition child : def.conditions()) {
             encodeConditionDefinition(child, buffer);
@@ -181,12 +200,16 @@ public class SyncPlaceMatDefinitionsPacket {
         }
         Vector3f pos = buffer.readBoolean() ? new Vector3f(buffer.readFloat(), buffer.readFloat(), buffer.readFloat()) : null;
         Vector3f rot = buffer.readBoolean() ? new Vector3f(buffer.readFloat(), buffer.readFloat(), buffer.readFloat()) : null;
+        boolean simulateBlockState = buffer.readBoolean();
+        boolean simulateLootTable = buffer.readBoolean();
+        boolean simulateInteraction = buffer.readBoolean();
+        ResourceLocation simulatedBlock = buffer.readBoolean() ? buffer.readResourceLocation() : null;
         int condSize = buffer.readInt();
         List<DefinitionManager.PlaceMatConditionDefinition> conditions = new ArrayList<>(condSize);
         for (int i = 0; i < condSize; i++) {
             conditions.add(decodeConditionDefinition(buffer));
         }
-        return new DefinitionManager.PlaceMatDefinition(new Vec2(width, depth), model, modelRotten, scale, flat, itemHeight, stackable, allowsStackingOnTop, ignoreItemTints, fluidTextureIndex, tintColors.isEmpty() ? Map.of() : tintColors, pos, rot, conditions);
+        return new DefinitionManager.PlaceMatDefinition(new Vec2(width, depth), model, modelRotten, scale, flat, itemHeight, stackable, allowsStackingOnTop, ignoreItemTints, fluidTextureIndex, tintColors.isEmpty() ? Map.of() : tintColors, pos, rot, simulateBlockState, simulateLootTable, simulateInteraction, simulatedBlock, conditions);
     }
 
     private static DefinitionManager.PlaceMatConditionDefinition decodeConditionDefinition(FriendlyByteBuf buffer) {
@@ -207,12 +230,16 @@ public class SyncPlaceMatDefinitionsPacket {
         }
         Vector3f pos = buffer.readBoolean() ? new Vector3f(buffer.readFloat(), buffer.readFloat(), buffer.readFloat()) : null;
         Vector3f rot = buffer.readBoolean() ? new Vector3f(buffer.readFloat(), buffer.readFloat(), buffer.readFloat()) : null;
+        Boolean simulateBlockState = buffer.readBoolean() ? buffer.readBoolean() : null;
+        Boolean simulateLootTable = buffer.readBoolean() ? buffer.readBoolean() : null;
+        Boolean simulateInteraction = buffer.readBoolean() ? buffer.readBoolean() : null;
+        ResourceLocation simulatedBlock = buffer.readBoolean() ? buffer.readResourceLocation() : null;
         int childSize = buffer.readInt();
         List<DefinitionManager.PlaceMatConditionDefinition> children = new ArrayList<>(childSize);
         for (int i = 0; i < childSize; i++) {
             children.add(decodeConditionDefinition(buffer));
         }
-        return new DefinitionManager.PlaceMatConditionDefinition(condition, size, model, scale, flat, itemHeight, stackable, allowsStackingOnTop, ignoreItemTints, fluidTextureIndex, tintColors.isEmpty() ? null : tintColors, pos, rot, children);
+        return new DefinitionManager.PlaceMatConditionDefinition(condition, size, model, scale, flat, itemHeight, stackable, allowsStackingOnTop, ignoreItemTints, fluidTextureIndex, tintColors.isEmpty() ? null : tintColors, pos, rot, simulateBlockState, simulateLootTable, simulateInteraction, simulatedBlock, children);
     }
 
     public static void handle(SyncPlaceMatDefinitionsPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
