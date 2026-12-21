@@ -1,6 +1,8 @@
 package net.placemats.compat.firmalife;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.state.BlockState;
 import net.placemats.common.blockentity.PlaceMatBlockEntity;
 import net.placemats.compat.ModCompat;
@@ -16,4 +18,5 @@ public interface FirmaLifeCompat {
     Object[] getPossibleShelvedTraits();
     PlaceMatBlockEntity createPlaceMatBE(BlockPos pos, BlockState state);
     void registerSimulatedHandlers();
+    void addCellarJadeInfo(PlaceMatBlockEntity placeMat, List<Component> tooltip);
 }

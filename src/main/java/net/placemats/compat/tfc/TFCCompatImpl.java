@@ -309,6 +309,21 @@ public class TFCCompatImpl implements TFCCompat {
             || Helpers.getCapability(single, Capabilities.FLUID) != null;
     }
 
+    @Override
+    public long getCalendarTicks(Level level) {
+        return Calendars.get(level).getTicks();
+    }
+
+    @Override
+    public Component getTimeDelta(Level level, long ticks) {
+        return Calendars.get(level).getTimeDelta(ticks);
+    }
+
+    @Override
+    public long getTicksInDay() {
+        return ICalendar.TICKS_IN_DAY;
+    }
+
     private static class SimulatedCraftingContainer implements CraftingContainer {
         private final List<ItemStack> _items = new ArrayList<>();
 

@@ -6,9 +6,11 @@ import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
@@ -82,5 +84,67 @@ public final class SimulatedBlockRegistry {
             }
         }
         return false;
+    }
+
+    /**
+     * Notifies the first matching handler of a climate validity change.
+     * @param placeMat The placemat block entity.
+     * @param item The placed item.
+     * @param valid Whether the climate is valid.
+     * @param isCellar Whether the climate type is a cellar.
+     */
+    public static void onClimateChanged(PlaceMatBlockEntity placeMat, PlacedItem item, boolean valid, boolean isCellar) {
+        BlockState state = item.getSimulatedState();
+        if (state == null) {
+            return;
+        }
+        for (ISimulatedBlockHandler handler : HANDLERS) {
+            if (handler.supports(state)) {
+                handler.onClimateChanged(placeMat, item, valid, isCellar);
+                return;
+            }
+        }
+    }
+
+    /**
+     * Ticks the first matching handler for the placed item's simulated state.
+     * @param placeMat The placemat block entity.
+     * @param item The placed item.
+     * @param level The level.
+     */
+    public static void tick(PlaceMatBlockEntity placeMat, PlacedItem item, Level level) {
+        BlockState state = item.getSimulatedState();
+        if (state == null) {
+            return;
+        }
+        for (ISimulatedBlockHandler handler : HANDLERS) {
+            if (handler.supports(state)) {
+                handler.tick(placeMat, item, level);
+                return;
+            }
+        }
+    }
+
+    /**
+     * Appends Jade tooltip lines from the first matching handler.
+     * @param placeMat The placemat block entity.
+     * @param item The placed item.
+     * @param level The level.
+     * @param tooltip The tooltip line list.
+     */
+    public static void addJadeInfo(PlaceMatBlockEntity placeMat, PlacedItem item, @Nullable Level level, List<Component> tooltip) {
+        if (level == null) {
+            return;
+        }
+        BlockState state = item.getSimulatedState();
+        if (state == null) {
+            return;
+        }
+        for (ISimulatedBlockHandler handler : HANDLERS) {
+            if (handler.supports(state)) {
+                handler.addJadeInfo(placeMat, item, level, tooltip);
+                return;
+            }
+        }
     }
 }

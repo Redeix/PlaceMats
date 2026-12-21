@@ -1,10 +1,14 @@
 package net.placemats.common.simulation;
 
+import java.util.List;
+
 import org.jetbrains.annotations.Nullable;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
@@ -43,6 +47,32 @@ public interface ISimulatedBlockHandler {
     default boolean shouldDropOriginalItem(PlaceMatBlockEntity placeMat, PlacedItem item) {
         return false;
     }
+
+    /**
+     * Called when the placemat's climate validity changes or when a simulated item is initialized.
+     * @param placeMat The placemat block entity.
+     * @param placedItem The placed item.
+     * @param valid Whether the climate is valid.
+     * @param isCellar Whether the climate type is a cellar.
+     */
+    default void onClimateChanged(PlaceMatBlockEntity placeMat, PlacedItem placedItem, boolean valid, boolean isCellar) {}
+
+    /**
+     * Called each tick for placed items with a supported simulated blockstate.
+     * @param placeMat The placemat block entity.
+     * @param placedItem The placed item.
+     * @param level The level.
+     */
+    default void tick(PlaceMatBlockEntity placeMat, PlacedItem placedItem, Level level) {}
+
+    /**
+     * Appends Jade tooltip lines for the placed item's simulated blockstate.
+     * @param placeMat The placemat block entity.
+     * @param placedItem The placed item.
+     * @param level The level.
+     * @param tooltip The tooltip line list.
+     */
+    default void addJadeInfo(PlaceMatBlockEntity placeMat, PlacedItem placedItem, Level level, List<Component> tooltip) {}
 
     /**
      * Priority for handler resolution. Higher values run first.

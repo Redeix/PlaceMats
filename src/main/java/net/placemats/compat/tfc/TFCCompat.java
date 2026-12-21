@@ -46,4 +46,7 @@ public interface TFCCompat {
     Block createPlaceMatTopBlock(Block.Properties properties);
     FluidStack getContainedFluid(ItemStack stack);
     boolean isFluidContainer(ItemStack stack);
+    long getCalendarTicks(Level level);
+    Component getTimeDelta(Level level, long ticks);
+    long getTicksInDay();
 }

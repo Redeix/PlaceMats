@@ -71,4 +71,13 @@ public class NoTFCCompat implements TFCCompat {
     @Override public boolean isFluidContainer(ItemStack stack) {
         return false;
     }
+    @Override public long getCalendarTicks(Level level) {
+        return 0L;
+    }
+    @Override public Component getTimeDelta(Level level, long ticks) {
+        return Component.empty();
+    }
+    @Override public long getTicksInDay() {
+        return 24000L;
+    }
 }

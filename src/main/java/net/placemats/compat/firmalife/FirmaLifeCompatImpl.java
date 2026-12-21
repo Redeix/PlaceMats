@@ -1,8 +1,11 @@
 package net.placemats.compat.firmalife;
 
+import java.util.List;
 import com.eerussianguy.firmalife.config.FLConfig;
 import com.eerussianguy.firmalife.common.items.FLFoodTraits;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.state.BlockState;
 import net.placemats.common.blockentity.PlaceMatBlockEntity;
 
@@ -23,5 +26,10 @@ public class FirmaLifeCompatImpl implements FirmaLifeCompat {
     }
     @Override public void registerSimulatedHandlers() {
         SimulatedBlockRegistry.registerHandler(new CheeseWheelSimulatedBlockHandler());
+    }
+    @Override public void addCellarJadeInfo(PlaceMatBlockEntity placeMat, List<Component> tooltip) {
+        if (placeMat.isClimateValid()) {
+            tooltip.add(Component.translatable("firmalife.cellar.valid_block").withStyle(ChatFormatting.GREEN));
+        }
     }
 }

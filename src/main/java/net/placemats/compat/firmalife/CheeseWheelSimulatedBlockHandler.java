@@ -6,12 +6,19 @@ import java.util.function.Supplier;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.eerussianguy.firmalife.common.FLHelpers;
 import com.eerussianguy.firmalife.common.blocks.CheeseWheelBlock;
+import com.eerussianguy.firmalife.common.util.FoodAge;
+import com.eerussianguy.firmalife.config.FLConfig;
 
 import net.dries007.tfc.common.TFCTags;
 import net.dries007.tfc.common.capabilities.food.FoodCapability;
 import net.dries007.tfc.util.Helpers;
+import net.dries007.tfc.util.calendar.Calendars;
+import net.dries007.tfc.util.calendar.ICalendar;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -104,6 +111,98 @@ public class CheeseWheelSimulatedBlockHandler implements ISimulatedBlockHandler 
             return true;
         }
         return state.hasProperty(CheeseWheelBlock.COUNT) && state.getValue(CheeseWheelBlock.COUNT) == FULL_WHEEL_COUNT;
+    }
+
+    @Override
+    public void onClimateChanged(PlaceMatBlockEntity placeMat, PlacedItem placedItem, boolean valid, boolean isCellar) {
+        if (!isCellar) {
+            return;
+        }
+        BlockState state = placedItem.getSimulatedState();
+        if (state == null || !(state.getBlock() instanceof CheeseWheelBlock) || !state.hasProperty(CheeseWheelBlock.AGING)) {
+            return;
+        }
+        if (state.getValue(CheeseWheelBlock.AGING) != valid) {
+            placedItem.setSimulatedState(state.setValue(CheeseWheelBlock.AGING, valid));
+            Level level = placeMat.getLevel();
+            if (level != null) {
+                placedItem.resetCalendarTick(level);
+            }
+            placeMat.setChanged();
+            if (level != null && !level.isClientSide) {
+                level.sendBlockUpdated(placeMat.getBlockPos(), placeMat.getBlockState(), placeMat.getBlockState(), 3);
+            }
+        }
+    }
+
+    @Override
+    public void tick(PlaceMatBlockEntity placeMat, PlacedItem placedItem, Level level) {
+        if (level.isClientSide) {
+            return;
+        }
+        BlockState state = placedItem.getSimulatedState();
+        if (state == null || !(state.getBlock() instanceof CheeseWheelBlock)) {
+            return;
+        }
+
+        boolean climateValid = placeMat.isClimateValid();
+        if (state.getValue(CheeseWheelBlock.AGING) != climateValid) {
+            placedItem.setSimulatedState(state.setValue(CheeseWheelBlock.AGING, climateValid));
+            placedItem.resetCalendarTick(level);
+            placeMat.setChanged();
+            level.sendBlockUpdated(placeMat.getBlockPos(), placeMat.getBlockState(), placeMat.getBlockState(), 3);
+            return;
+        }
+
+        FoodAge age = state.getValue(CheeseWheelBlock.AGE);
+        if (!state.getValue(CheeseWheelBlock.AGING) || state.getValue(CheeseWheelBlock.COUNT) != FULL_WHEEL_COUNT || age == FoodAge.VINTAGE) {
+            placedItem.setLastCalendarTick(Calendars.get(level).getTicks());
+            return;
+        }
+
+        if (placedItem.getLastCalendarTick() < 0L) {
+            placedItem.resetCalendarTick(level);
+            placeMat.setChanged();
+            level.sendBlockUpdated(placeMat.getBlockPos(), placeMat.getBlockState(), placeMat.getBlockState(), 3);
+            return;
+        }
+
+        long days = placedItem.getTicksSinceCalendarUpdate(level) / ICalendar.TICKS_IN_DAY;
+        if (age == FoodAge.FRESH && days >= FLConfig.SERVER.cheeseAgedDays.get()) {
+            placedItem.setSimulatedState(state.setValue(CheeseWheelBlock.AGE, FoodAge.AGED));
+            placedItem.resetCalendarTick(level);
+            placeMat.setChanged();
+            level.sendBlockUpdated(placeMat.getBlockPos(), placeMat.getBlockState(), placeMat.getBlockState(), 3);
+        } else if (age == FoodAge.AGED && days >= FLConfig.SERVER.cheeseVintageDays.get()) {
+            placedItem.setSimulatedState(state.setValue(CheeseWheelBlock.AGE, FoodAge.VINTAGE));
+            placedItem.resetCalendarTick(level);
+            placeMat.setChanged();
+            level.sendBlockUpdated(placeMat.getBlockPos(), placeMat.getBlockState(), placeMat.getBlockState(), 3);
+        }
+    }
+
+    @Override
+    public void addJadeInfo(PlaceMatBlockEntity placeMat, PlacedItem placedItem, Level level, List<Component> tooltip) {
+        BlockState state = placedItem.getSimulatedState();
+        if (state == null || !(state.getBlock() instanceof CheeseWheelBlock)) {
+            return;
+        }
+        if (state.getValue(CheeseWheelBlock.AGING)) {
+            tooltip.add(Component.translatable("firmalife.jade.aging").withStyle(ChatFormatting.GREEN));
+            if (state.getValue(CheeseWheelBlock.COUNT) == FULL_WHEEL_COUNT) {
+                FoodAge age = state.getValue(CheeseWheelBlock.AGE);
+                if (age == FoodAge.FRESH || age == FoodAge.AGED) {
+                    int targetDays = age == FoodAge.FRESH ? FLConfig.SERVER.cheeseAgedDays.get() : FLConfig.SERVER.cheeseVintageDays.get();
+                    long targetTicks = (long) targetDays * ICalendar.TICKS_IN_DAY;
+                    long ticksLeft = Math.max(0L, targetTicks - placedItem.getTicksSinceCalendarUpdate(level));
+                    tooltip.add(Component.translatable("tfc.jade.time_left", Calendars.get(level).getTimeDelta(ticksLeft)));
+                }
+            }
+        } else {
+            tooltip.add(Component.translatable("firmalife.jade.not_aging").withStyle(ChatFormatting.GRAY));
+        }
+        tooltip.add(Component.translatable("firmalife.jade.slices", state.getValue(CheeseWheelBlock.COUNT)));
+        tooltip.add(Component.translatable("firmalife.jade.food_age", FLHelpers.translateEnum(state.getValue(CheeseWheelBlock.AGE))));
     }
 
     @SuppressWarnings("unchecked")

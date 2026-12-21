@@ -91,6 +91,8 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
     private float currentHeight = 0;
     private long lastPlacementTick = -1;
     private long lastInteractionTick = -1;
+    @Setter
+    private long lastCalendarTick = -1L;
     private boolean climateValid = false;
     @Setter
     @Getter
@@ -832,9 +834,15 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
             applyTraits(toPlace, targetRange);
             float baseHeight = targetBox != null ? (float) targetBox.minY : 0.0625f;
             PlacedItem placedItem = new PlacedItem(this, toPlace, effectivePos, finalRotation, finalPitch, finalRoll, manualHeight, baseHeight);
+            if (level != null) {
+                placedItem.resetCalendarTick(level);
+            }
             DefinitionManager.PlaceMatDefinition effectiveDef = getEffectiveDefinition(toPlace, targetRange);
             if (effectiveDef.simulateBlockState()) {
                 placedItem.setSimulatedState(SimulatedBlockHelper.resolveInitialBlockState(toPlace, effectiveDef));
+                if (placedItem.getSimulatedState() != null) {
+                    SimulatedBlockRegistry.onClimateChanged(this, placedItem, this.climateValid, true);
+                }
             }
             placedItems.add(placedItem);
             updateTargetHeights();
@@ -957,6 +965,11 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
         if (isCellar) {
             this.climateValid = valid;
             updatePreservation(valid);
+            for (PlacedItem placed : placedItems) {
+                if (placed.getSimulatedState() != null) {
+                    SimulatedBlockRegistry.onClimateChanged(this, placed, valid, isCellar);
+                }
+            }
             setChanged();
             if (level != null) {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
@@ -1195,6 +1208,9 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
     public void tick(Level level, BlockPos pos, BlockState state) {
         for (PlacedItem placed : placedItems) {
             placed.tick();
+            if (!level.isClientSide && placed.getSimulatedState() != null) {
+                SimulatedBlockRegistry.tick(this, placed, level);
+            }
         }
     }
 
@@ -1223,6 +1239,9 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
     protected void saveAdditional(@NotNull CompoundTag tag) {
         super.saveAdditional(tag);
         tag.putBoolean("climateValid", climateValid);
+        if (lastCalendarTick >= 0L) {
+            tag.putLong("lastCalendarTick", lastCalendarTick);
+        }
         if (lockedBy != null) {
             tag.putUUID("lockedBy", lockedBy);
         }
@@ -1238,6 +1257,9 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
             itemTag.putFloat("roll", placed.roll);
             itemTag.putFloat("height", placed.manualHeight);
             itemTag.putFloat("baseHeight", placed.baseHeight);
+            if (placed.getLastCalendarTick() >= 0L) {
+                itemTag.putLong("LastCalendarTick", placed.getLastCalendarTick());
+            }
             if (placed.getSimulatedState() != null) {
                 itemTag.put("SimulatedState", NbtUtils.writeBlockState(placed.getSimulatedState()));
             }
@@ -1250,6 +1272,7 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
     public void load(@NotNull CompoundTag tag) {
         super.load(tag);
         this.climateValid = tag.getBoolean("climateValid");
+        this.lastCalendarTick = tag.contains("lastCalendarTick", Tag.TAG_ANY_NUMERIC) ? tag.getLong("lastCalendarTick") : -1L;
         if (tag.hasUUID("lockedBy")) {
             this.lockedBy = tag.getUUID("lockedBy");
         } else {
@@ -1274,6 +1297,9 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
             float baseHeight = itemTag.contains("baseHeight") ? itemTag.getFloat("baseHeight") : 0.0625f;
 
             PlacedItem newItem = new PlacedItem(this, stack, new Vec2(x, y), rotation, pitch, roll, height, baseHeight);
+            if (itemTag.contains("LastCalendarTick", Tag.TAG_ANY_NUMERIC)) {
+                newItem.setLastCalendarTick(itemTag.getLong("LastCalendarTick"));
+            }
             if (itemTag.contains("SimulatedState", Tag.TAG_COMPOUND)) {
                 newItem.setSimulatedState(NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), itemTag.getCompound("SimulatedState")));
             }
@@ -1334,6 +1360,26 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
         if (level != null) {
             this.lastInteractionTick = level.getGameTime();
         }
+    }
+
+    /**
+     * Resets the placemat's TFC calendar tick baseline to the current calendar time.
+     */
+    public void resetCalendarTick() {
+        if (level != null) {
+            this.lastCalendarTick = TFCCompat.INSTANCE.getCalendarTicks(level);
+            setChanged();
+        }
+    }
+
+    /**
+     * Returns elapsed TFC calendar ticks since the placemat's last calendar update.
+     */
+    public long getTicksSinceCalendarUpdate() {
+        if (level == null || lastCalendarTick < 0L) {
+            return 0L;
+        }
+        return Math.max(0L, TFCCompat.INSTANCE.getCalendarTicks(level) - lastCalendarTick);
     }
 
     public @Nullable PlacementRange getRangeByIndex(int zoneIndex) {
@@ -1458,6 +1504,29 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
         @Setter
         @Nullable
         private BlockState simulatedState;
+        @Getter
+        @Setter
+        private long lastCalendarTick = -1L;
+
+        /**
+         * Resets this placed item's TFC calendar tick baseline to the current calendar time.
+         * @param level The level.
+         */
+        public void resetCalendarTick(Level level) {
+            this.lastCalendarTick = TFCCompat.INSTANCE.getCalendarTicks(level);
+        }
+
+        /**
+         * Returns elapsed TFC calendar ticks since this placed item's last calendar update.
+         * @param level The level.
+         * @return Elapsed calendar ticks, or 0 if untracked.
+         */
+        public long getTicksSinceCalendarUpdate(Level level) {
+            if (lastCalendarTick < 0L) {
+                return 0L;
+            }
+            return Math.max(0L, TFCCompat.INSTANCE.getCalendarTicks(level) - lastCalendarTick);
+        }
 
         public PlacedItem(PlaceMatBlockEntity parent, ItemStack stack, Vec2 pos, float rotation, float pitch, float roll, float manualHeight, float baseHeight) {
             this.parent = parent;

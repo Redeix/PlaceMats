@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Objects;
 
 import net.minecraft.client.Minecraft;
+import net.placemats.common.simulation.SimulatedBlockRegistry;
+import net.placemats.compat.firmalife.FirmaLifeCompat;
 import net.placemats.compat.tfc.TFCCompat;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
@@ -55,6 +57,12 @@ public enum PlaceMatJadeProvider implements IBlockComponentProvider {
             }
             boolean containsItems = !pm.getPlacedItems().isEmpty();
 
+            List<Component> cellarInfo = new ArrayList<>();
+            FirmaLifeCompat.INSTANCE.addCellarJadeInfo(pm, cellarInfo);
+            for (Component component : cellarInfo) {
+                tooltip.add(component);
+            }
+
             if (PlaceMatBlock.isLocked(pm.getBlockState())) {
 
                 tooltip.add(Component.translatable("place_mats.tooltip.placemat.locked"));
@@ -84,6 +92,7 @@ public enum PlaceMatJadeProvider implements IBlockComponentProvider {
 
                     List<Component> foodInfo = new ArrayList<>();
                     TFCCompat.INSTANCE.addFoodTooltipInfo(stack, foodInfo);
+                    SimulatedBlockRegistry.addJadeInfo(pm, placed, pm.getLevel(), foodInfo);
                     for (Component component : foodInfo) {
                         tooltip.add(component);
                     }
@@ -104,6 +113,7 @@ public enum PlaceMatJadeProvider implements IBlockComponentProvider {
 
                     List<Component> foodInfo = new ArrayList<>();
                     TFCCompat.INSTANCE.addFoodTooltipInfo(stack, foodInfo);
+                    SimulatedBlockRegistry.addJadeInfo(pm, placed, pm.getLevel(), foodInfo);
                     for (Component component : foodInfo) {
                         tooltip.add(component);
                     }

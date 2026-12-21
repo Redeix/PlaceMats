@@ -1,6 +1,8 @@
 package net.placemats.compat.firmalife;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.state.BlockState;
 import net.placemats.common.blockentity.PlaceMatBlockEntity;
 
@@ -17,4 +19,5 @@ public class NoFirmaLifeCompat implements FirmaLifeCompat {
         return new PlaceMatBlockEntity(PlaceMatBlockEntities.PLACE_MAT.get(), pos, state);
     }
     @Override public void registerSimulatedHandlers() {}
+    @Override public void addCellarJadeInfo(PlaceMatBlockEntity placeMat, List<Component> tooltip) {}
 }
