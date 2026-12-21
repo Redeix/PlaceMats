@@ -319,10 +319,49 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
         if (!disableCustomModels && simulatedState != null) {
             BakedModel blockModel = Minecraft.getInstance().getBlockRenderer().getBlockModel(simulatedState);
             if (blockModel != itemRenderer.getItemModelShaper().getModelManager().getMissingModel()) {
-                return blockModel;
+                return wrapSimulatedBlockModel(blockModel, simulatedState);
             }
         }
         return itemRenderer.getModel(stack, be != null ? be.getLevel() : null, null, be != null ? (int) be.getBlockPos().asLong() : 0);
+    }
+
+    /**
+     * Wrapper to allow simulated block models that use a multipart system to receive the simulated state properly instead of null.
+     */
+    private static BakedModel wrapSimulatedBlockModel(BakedModel model, BlockState simulatedState) {
+        return new BakedModelWrapper<>(model) {
+            @Override
+            public @NotNull List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, @NotNull RandomSource rand) {
+                return super.getQuads(state != null ? state : simulatedState, side, rand);
+            }
+
+            @Override
+            public @NotNull List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, @NotNull RandomSource rand, @NotNull ModelData extraData, @Nullable RenderType renderType) {
+                return this.originalModel.getQuads(state != null ? state : simulatedState, side, rand, extraData, renderType);
+            }
+
+            @Override
+            public @NotNull BakedModel applyTransform(@NotNull ItemDisplayContext cameraTransformType, @NotNull PoseStack poseStack, boolean applyLeftHandTransform) {
+                super.applyTransform(cameraTransformType, poseStack, applyLeftHandTransform);
+                return this;
+            }
+
+            @Override
+            public @NotNull List<BakedModel> getRenderPasses(@NotNull ItemStack itemStack, boolean fabulous) {
+                List<BakedModel> originalPasses = this.originalModel.getRenderPasses(itemStack, fabulous);
+                if (originalPasses.isEmpty()) {
+                    return Collections.emptyList();
+                }
+                if (originalPasses.size() == 1 && originalPasses.get(0) == this.originalModel) {
+                    return Collections.singletonList(this);
+                }
+                List<BakedModel> wrappedPasses = new ArrayList<>(originalPasses.size());
+                for (BakedModel pass : originalPasses) {
+                    wrappedPasses.add(pass == this.originalModel ? this : wrapSimulatedBlockModel(pass, simulatedState));
+                }
+                return wrappedPasses;
+            }
+        };
     }
 
     public static TextureAtlasSprite getBlockAtlasSprite(ResourceLocation textureLocation) {

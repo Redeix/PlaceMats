@@ -441,6 +441,11 @@ public class PlaceMatInteractions {
                         return true;
                     }
 
+                    if (handleSimulatedInteraction(placeMat, player, InteractionHand.OFF_HAND, targeted, hit) != InteractionResult.PASS) {
+                        placeMat.markInteracted();
+                        return true;
+                    }
+
                     if (handleEatDrink(placeMat, player, targeted, level) != InteractionResult.PASS) {
                         placeMat.markInteracted();
                         return true;

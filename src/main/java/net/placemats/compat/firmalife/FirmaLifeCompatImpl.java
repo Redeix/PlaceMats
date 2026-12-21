@@ -7,6 +7,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.placemats.common.blockentity.PlaceMatBlockEntity;
 
 import net.placemats.common.data.PlaceMatBlockEntities;
+import net.placemats.common.simulation.SimulatedBlockRegistry;
 
 public class FirmaLifeCompatImpl implements FirmaLifeCompat {
     @Override public float getCellarLevel3Temperature() { return FLConfig.SERVER.cellarLevel3Temperature.get().floatValue(); }
@@ -19,5 +20,8 @@ public class FirmaLifeCompatImpl implements FirmaLifeCompat {
     }
     @Override public PlaceMatBlockEntity createPlaceMatBE(BlockPos pos, BlockState state) {
         return new FirmaLifePlaceMatBlockEntity(PlaceMatBlockEntities.PLACE_MAT.get(), pos, state);
+    }
+    @Override public void registerSimulatedHandlers() {
+        SimulatedBlockRegistry.registerHandler(new CheeseWheelSimulatedBlockHandler());
     }
 }

@@ -104,7 +104,6 @@ public class DefinitionHelpers {
 
     /**
      * Generates a Firmalife Wine Bottle Definition.
-     * <li>pos: 0.28f x 0f x 0.28f
      * <li>Size: 3/16f
      * <li>Scale: 0.6f
      * <li>Flat: false
@@ -119,6 +118,22 @@ public class DefinitionHelpers {
                 .scale(0.5f)
                 .flat(false)
                 .model(modelPath);
+    }
+
+    /**
+     * Generates a Firmalife Cheese Wheel Definition.
+     * <li>Size: 0.375f x 0.375f x 0.22f
+     * <li>Scale: 0.5f
+     * <li>Flat: false
+     * @param id The item id string (ex. "firmalife:gouda_wheel")
+     * @return A pre-configured Definition object.
+     */
+    public static Definition firmalifeCheeseWheel(String id) {
+        return new Definition(id)
+                .size(0.5f, 0.5f, 0.28f)
+                .scale(1.35f)
+                .flat(false)
+                .simulateBlock();
     }
 
     //TODO: WIP fluid rendering

@@ -14,6 +14,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 import net.placemats.common.blockentity.PlaceMatBlockEntity;
 import net.placemats.common.blockentity.PlaceMatBlockEntity.PlacedItem;
+import net.placemats.compat.firmalife.FirmaLifeCompat;
 
 /**
  * Registry for {@link ISimulatedBlockHandler} implementations.
@@ -24,6 +25,7 @@ public final class SimulatedBlockRegistry {
 
     static {
         registerHandler(new CakeSimulatedBlockHandler());
+        FirmaLifeCompat.INSTANCE.registerSimulatedHandlers();
     }
 
     private SimulatedBlockRegistry() {}

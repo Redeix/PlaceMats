@@ -29,7 +29,14 @@ public enum FirmalifeDefinitions implements IPlaceMatDefinition {
     HEMATITIC_WINE(firmalifeWineBottle("firmalife:hematitic_wine_bottle", "firmalife:block/hematitic_wine_bottle")),
     HEMATITIC_BOTTLE(firmalifeWineBottle("firmalife:empty_hematitic_wine_bottle", "firmalife:block/hematitic_wine_bottle")),
     VOLCANIC_WINE(firmalifeWineBottle("firmalife:volcanic_wine_bottle", "firmalife:block/volcanic_wine_bottle")),
-    VOLCANIC_BOTTLE(firmalifeWineBottle("firmalife:empty_volcanic_wine_bottle", "firmalife:block/volcanic_wine_bottle"));
+    VOLCANIC_BOTTLE(firmalifeWineBottle("firmalife:empty_volcanic_wine_bottle", "firmalife:block/volcanic_wine_bottle")),
+    // Cheese Wheels
+    CHEDDAR_WHEEL(firmalifeCheeseWheel("firmalife:cheddar_wheel")),
+    CHEVRE_WHEEL(firmalifeCheeseWheel("firmalife:chevre_wheel")),
+    FETA_WHEEL(firmalifeCheeseWheel("firmalife:feta_wheel")),
+    GOUDA_WHEEL(firmalifeCheeseWheel("firmalife:gouda_wheel")),
+    RAJYA_METOK_WHEEL(firmalifeCheeseWheel("firmalife:rajya_metok_wheel")),
+    SHOSHA_WHEEL(firmalifeCheeseWheel("firmalife:shosha_wheel"));
 
     private final Definition definition;
 

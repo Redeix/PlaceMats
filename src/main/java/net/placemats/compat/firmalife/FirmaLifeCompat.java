@@ -15,4 +15,5 @@ public interface FirmaLifeCompat {
     Object getShelved3Trait();
     Object[] getPossibleShelvedTraits();
     PlaceMatBlockEntity createPlaceMatBE(BlockPos pos, BlockState state);
+    void registerSimulatedHandlers();
 }

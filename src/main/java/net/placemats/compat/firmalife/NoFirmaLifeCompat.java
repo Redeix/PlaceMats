@@ -1,7 +1,6 @@
 package net.placemats.compat.firmalife;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.placemats.common.blockentity.PlaceMatBlockEntity;
 
@@ -17,4 +16,5 @@ public class NoFirmaLifeCompat implements FirmaLifeCompat {
     @Override public PlaceMatBlockEntity createPlaceMatBE(BlockPos pos, BlockState state) {
         return new PlaceMatBlockEntity(PlaceMatBlockEntities.PLACE_MAT.get(), pos, state);
     }
+    @Override public void registerSimulatedHandlers() {}
 }
