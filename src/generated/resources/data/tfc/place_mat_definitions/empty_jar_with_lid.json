@@ -1,4 +1,12 @@
 {
+  "conditions": [
+    {
+      "condition": "place_mats:is_rotten",
+      "tint_colors": {
+        "1": -16764157
+      }
+    }
+  ],
   "item": "tfc:empty_jar_with_lid",
   "lay_flat": false,
   "model": "tfc:block/jar",

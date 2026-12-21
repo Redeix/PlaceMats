@@ -1,0 +1,16 @@
+{
+  "item": "firmalife:empty_hematitic_wine_bottle",
+  "lay_flat": false,
+  "model": "firmalife:block/hematitic_wine_bottle",
+  "pos": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "scale": 0.5,
+  "size": [
+    0.1875,
+    0.1875,
+    0.1875
+  ]
+}

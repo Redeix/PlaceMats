@@ -83,9 +83,10 @@ public class DefinitionHelpers {
     }
 
     /**
-     * Generates a TFC Jam Jar Definition using TFC's built-in block/jar/<name> model.
-     * <li>Size: 0.375 x 0.375 x 0.5f
-     * <li>Scale: 1f
+     * Generates a TFC Jar Definition.
+     * <li>pos: 0.28f x 0f x 0.28f
+     * <li>Size: 3/16f x 3/16f x 0.24f
+     * <li>Scale: 0.6f
      * <li>Flat: false
      * @param id The item id string (ex. "tfc:jar/blackberry")
      * @param modelPath The model path string (ex. "tfc:block/jar/blackberry")
@@ -96,6 +97,26 @@ public class DefinitionHelpers {
                 .pos(0.28f, 0f, 0.28f)
                 .size(3/16f, 3/16f, 0.24f)
                 .scale(0.6f)
+                .flat(false)
+                .model(modelPath)
+                .condition(Condition.isRotten(), d -> d.tint(1, "#003303"));
+    }
+
+    /**
+     * Generates a Firmalife Wine Bottle Definition.
+     * <li>pos: 0.28f x 0f x 0.28f
+     * <li>Size: 3/16f
+     * <li>Scale: 0.6f
+     * <li>Flat: false
+     * @param id The item id string (ex. "firmalife:olivine_wine_bottle")
+     * @param modelPath The model path string (ex. "firmalife:block/olivine_wine_bottle")
+     * @return A pre-configured Definition object.
+     */
+    public static Definition firmalifeWineBottle(String id, String modelPath) {
+        return new Definition(id)
+                .pos(0.0f, 0f, 0.0f)
+                .size(3/16f, 3/16f, 3/16f)
+                .scale(0.5f)
                 .flat(false)
                 .model(modelPath);
     }

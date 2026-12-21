@@ -1,4 +1,12 @@
 {
+  "conditions": [
+    {
+      "condition": "place_mats:is_rotten",
+      "tint_colors": {
+        "1": -16764157
+      }
+    }
+  ],
   "item": "tfc:jar/melon_slice_unsealed",
   "lay_flat": false,
   "model": "tfc:block/jar/melon_slice_unsealed",

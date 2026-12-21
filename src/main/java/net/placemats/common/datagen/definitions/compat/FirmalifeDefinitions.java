@@ -6,7 +6,7 @@ import net.placemats.common.datagen.definitions.IPlaceMatDefinition;
 import java.util.ArrayList;
 import java.util.List;
 
-import static net.placemats.common.datagen.definitions.DefinitionHelpers.tfcJar;
+import static net.placemats.common.datagen.definitions.DefinitionHelpers.*;
 
 public enum FirmalifeDefinitions implements IPlaceMatDefinition {
     // Jars
@@ -22,7 +22,14 @@ public enum FirmalifeDefinitions implements IPlaceMatDefinition {
     ROTTEN_COMPOST_JAR(tfcJar("firmalife:jar/rotten_compost", "firmalife:block/jar/rotten_compost")),
     HONEY_JAR(tfcJar("firmalife:jar/honey", "firmalife:block/jar/honey")),
     GUANO(tfcJar("firmalife:jar/guano", "firmalife:block/jar/guano")),
-    EMPTY_JAR_WITH_LID(tfcJar("firmalife:empty_jar_with_stainless_steel_lid", "tfc:block/jar"));
+    EMPTY_JAR_WITH_LID(tfcJar("firmalife:empty_jar_with_stainless_steel_lid", "tfc:block/jar")),
+    // Wine
+    OLIVINE_WINE(firmalifeWineBottle("firmalife:olivine_wine_bottle", "firmalife:block/olivine_wine_bottle")),
+    OLIVINE_BOTTLE(firmalifeWineBottle("firmalife:empty_olivine_wine_bottle", "firmalife:block/olivine_wine_bottle")),
+    HEMATITIC_WINE(firmalifeWineBottle("firmalife:hematitic_wine_bottle", "firmalife:block/hematitic_wine_bottle")),
+    HEMATITIC_BOTTLE(firmalifeWineBottle("firmalife:empty_hematitic_wine_bottle", "firmalife:block/hematitic_wine_bottle")),
+    VOLCANIC_WINE(firmalifeWineBottle("firmalife:volcanic_wine_bottle", "firmalife:block/volcanic_wine_bottle")),
+    VOLCANIC_BOTTLE(firmalifeWineBottle("firmalife:empty_volcanic_wine_bottle", "firmalife:block/volcanic_wine_bottle"));
 
     private final Definition definition;
 
