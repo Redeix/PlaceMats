@@ -1,10 +1,13 @@
 package net.placemats.common.datagen;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
 import net.placemats.common.datagen.definitions.*;
+import net.placemats.common.datagen.definitions.compat.MinecraftDefinitions;
+import net.placemats.common.datagen.definitions.compat.TFCDefinitions;
 import org.jetbrains.annotations.NotNull;
 
 import java.nio.file.Path;
@@ -43,18 +46,7 @@ public class PlaceMatDefinitionProvider implements DataProvider {
             for (IPlaceMatDefinition def : group) {
                 Definition d = def.getDefinition();
 
-                if (d.modelData != null) {
-                    if (d.model == null) {
-                        d.model = inferModelPath(d.id, false);
-                    }
-                    futures.add(saveModel(cache, d.model, d.modelData));
-                }
-                if (d.modelRottenData != null) {
-                    if (d.modelRotten == null) {
-                        d.modelRotten = inferModelPath(d.id, true);
-                    }
-                    futures.add(saveModel(cache, d.modelRotten, d.modelRottenData));
-                }
+                collectAndSaveModels(d, futures, cache);
 
                 JsonObject json = new JsonObject();
 
@@ -62,30 +54,66 @@ public class PlaceMatDefinitionProvider implements DataProvider {
                 String namespace = "minecraft";
                 String path = id;
 
-                if (id.startsWith("#")) {
+                if (id != null && id.startsWith("#")) {
                     json.addProperty("tag", id.substring(1));
                     path = id.substring(1);
                 } else {
                     json.addProperty("item", id);
                 }
 
-                if (path.contains(":")) {
+                if (path != null && path.contains(":")) {
                     String[] split = path.split(":", 2);
                     namespace = split[0];
                     path = split[1];
                 }
 
-                json.addProperty("item_width", d.width);
-                json.addProperty("item_depth", d.depth);
+                if (d.width != null && d.depth != null) {
+                    JsonArray sizeArr = new JsonArray();
+                    sizeArr.add(d.width);
+                    sizeArr.add(d.depth);
+                    if (d.height != null) {
+                        sizeArr.add(d.height);
+                    }
+                    json.add("size", sizeArr);
+                } else {
+                    if (d.width != null) json.addProperty("item_width", d.width);
+                    if (d.depth != null) json.addProperty("item_depth", d.depth);
+                    if (d.height != null) json.addProperty("item_height", d.height);
+                }
 
                 if (d.model != null) json.addProperty("model", d.model);
                 if (d.modelRotten != null) json.addProperty("model_rotten", d.modelRotten);
-                if (d.height != null) json.addProperty("item_height", d.height);
-                if (d.scale != null) json.addProperty("item_scale", d.scale);
+                if (d.scale != null) json.addProperty("scale", d.scale);
                 if (d.flat != null) json.addProperty("lay_flat", d.flat);
                 if (d.stackable != null) json.addProperty("stackable", d.stackable);
                 if (d.allowsStackingOnTop != null) json.addProperty("allows_stacking_on_top", d.allowsStackingOnTop);
+                if (d.ignoreItemTints != null) json.addProperty("ignore_item_tints", d.ignoreItemTints);
+                if (d.fluidTextureIndex != null) json.addProperty("fluid_texture_index", d.fluidTextureIndex);
+                if (!d.tintColors.isEmpty()) {
+                    JsonObject tints = new JsonObject();
+                    d.tintColors.forEach((idx, col) -> tints.addProperty(String.valueOf(idx), col));
+                    json.add("tint_colors", tints);
+                }
+                if (d.pos != null) {
+                    JsonArray arr = new JsonArray();
+                    arr.add(d.pos.x);
+                    arr.add(d.pos.y);
+                    arr.add(d.pos.z);
+                    json.add("pos", arr);
+                }
+                if (d.rot != null) {
+                    JsonArray arr = new JsonArray();
+                    arr.add(d.rot.x);
+                    arr.add(d.rot.y);
+                    arr.add(d.rot.z);
+                    json.add("rot", arr);
+                }
 
+                if (!d.getConditions().isEmpty()) {
+                    json.add("conditions", serializeConditions(d.getConditions()));
+                }
+
+                assert id != null;
                 String fileName = (id.startsWith("#") ? "tag/" : "") + path + ".json";
 
                 Path assetsPath = output.getOutputFolder(PackOutput.Target.RESOURCE_PACK)
@@ -99,6 +127,80 @@ public class PlaceMatDefinitionProvider implements DataProvider {
         }
 
         return CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new));
+    }
+
+    private void collectAndSaveModels(Definition d, List<CompletableFuture<?>> futures, CachedOutput cache) {
+        if (d.modelData != null) {
+            if (d.model == null && d.id != null) {
+                d.model = inferModelPath(d.id, false);
+            }
+            if (d.model != null) {
+                futures.add(saveModel(cache, d.model, d.modelData));
+            }
+        }
+        if (d.modelRottenData != null) {
+            if (d.modelRotten == null && d.id != null) {
+                d.modelRotten = inferModelPath(d.id, true);
+            }
+            if (d.modelRotten != null) {
+                futures.add(saveModel(cache, d.modelRotten, d.modelRottenData));
+            }
+        }
+        for (ConditionDefinition cd : d.getConditions()) {
+            collectAndSaveModels(cd.definition(), futures, cache);
+        }
+    }
+
+    private JsonArray serializeConditions(List<ConditionDefinition> conditions) {
+        JsonArray array = new JsonArray();
+        for (ConditionDefinition cd : conditions) {
+            JsonObject condObj = cd.condition().toJson();
+            Definition def = cd.definition();
+            if (def.width != null && def.depth != null) {
+                JsonArray sizeArr = new JsonArray();
+                sizeArr.add(def.width);
+                sizeArr.add(def.depth);
+                if (def.height != null) {
+                    sizeArr.add(def.height);
+                }
+                condObj.add("size", sizeArr);
+            } else {
+                if (def.width != null) condObj.addProperty("item_width", def.width);
+                if (def.depth != null) condObj.addProperty("item_depth", def.depth);
+                if (def.height != null) condObj.addProperty("item_height", def.height);
+            }
+            if (def.model != null) condObj.addProperty("model", def.model);
+            if (def.scale != null) condObj.addProperty("scale", def.scale);
+            if (def.flat != null) condObj.addProperty("lay_flat", def.flat);
+            if (def.stackable != null) condObj.addProperty("stackable", def.stackable);
+            if (def.allowsStackingOnTop != null) condObj.addProperty("allows_stacking_on_top", def.allowsStackingOnTop);
+            if (def.ignoreItemTints != null) condObj.addProperty("ignore_item_tints", def.ignoreItemTints);
+            if (def.fluidTextureIndex != null) condObj.addProperty("fluid_texture_index", def.fluidTextureIndex);
+            if (!def.tintColors.isEmpty()) {
+                JsonObject tints = new JsonObject();
+                def.tintColors.forEach((idx, col) -> tints.addProperty(String.valueOf(idx), col));
+                condObj.add("tint_colors", tints);
+            }
+            if (def.pos != null) {
+                JsonArray arr = new JsonArray();
+                arr.add(def.pos.x);
+                arr.add(def.pos.y);
+                arr.add(def.pos.z);
+                condObj.add("pos", arr);
+            }
+            if (def.rot != null) {
+                JsonArray arr = new JsonArray();
+                arr.add(def.rot.x);
+                arr.add(def.rot.y);
+                arr.add(def.rot.z);
+                condObj.add("rot", arr);
+            }
+            if (!def.getConditions().isEmpty()) {
+                condObj.add("conditions", serializeConditions(def.getConditions()));
+            }
+            array.add(condObj);
+        }
+        return array;
     }
 
     @Override

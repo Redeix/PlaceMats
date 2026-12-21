@@ -21,7 +21,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 import dev.latvian.mods.kubejs.typings.Info;
 
+import net.placemats.common.block.IPlacementRangeProvider;
 import net.placemats.common.block.PlaceMatBlock;
+import net.placemats.common.block.PlacementRange;
 import net.placemats.common.data.PlaceMatBlockEntities;
 import net.placemats.compat.tfc.TFCCompat;
 
@@ -33,6 +35,7 @@ public class PlaceMatBlockBuilder extends PlaceMatBlockBuilders {
     private boolean disableInsertion = false;
     private int maxStackSize = 64;
     private boolean cardinal = false;
+    private boolean isTable = false;
     private boolean disableLayFlat = false;
     private boolean disableCustomModels = false;
     private boolean rotateZones = true;
@@ -44,7 +47,7 @@ public class PlaceMatBlockBuilder extends PlaceMatBlockBuilders {
     private ResourceLocation foodTrait = null;
     private final List<PlacementRangeBuilder> ranges = new ArrayList<>();
     private final List<StateRangeEntry> stateRanges = new ArrayList<>();
-    private final List<PlaceMatBlock.RangeAdjuster> rangeAdjusters = new ArrayList<>();
+    private final List<IPlacementRangeProvider.RangeAdjuster> rangeAdjusters = new ArrayList<>();
 
     public record StateRangeEntry(int index, @Nullable Predicate<BlockState> predicate, PlacementRangeBuilder builder) {}
 
@@ -79,6 +82,18 @@ public class PlaceMatBlockBuilder extends PlaceMatBlockBuilders {
     @Info("Sets if the block can rotate in the cardinal directions. (boolean)")
     public PlaceMatBlockBuilder isCardinal(boolean cardinal) {
         this.cardinal = cardinal;
+        return this;
+    }
+
+    @Info("Sets if the block behaves as an adaptive table block. (boolean)")
+    public PlaceMatBlockBuilder isTable(boolean table) {
+        this.isTable = table;
+        return this;
+    }
+
+    @Info("Marks this block as an adaptive table block.")
+    public PlaceMatBlockBuilder table() {
+        this.isTable = true;
         return this;
     }
 
@@ -249,6 +264,61 @@ public class PlaceMatBlockBuilder extends PlaceMatBlockBuilders {
         return addRestrictedPlacementRange(index, state -> state.hasProperty(property) && values.contains(state.getValue(property)), consumer);
     }
 
+    @Info("Adds a chair placement range bounding box with custom parameters.")
+    public PlaceMatBlockBuilder addChairPlacementRange(Consumer<PlacementRangeBuilder> consumer) {
+        PlacementRangeBuilder builder = new PlacementRangeBuilder();
+        builder.chair = true;
+        consumer.accept(builder);
+        this.ranges.add(builder);
+        return this;
+    }
+
+    @Info("Adds a chair placement range bounding box at a specific index with custom parameters.")
+    public PlaceMatBlockBuilder addChairPlacementRange(int index, Consumer<PlacementRangeBuilder> consumer) {
+        PlacementRangeBuilder builder = new PlacementRangeBuilder();
+        builder.chair = true;
+        consumer.accept(builder);
+        while (this.ranges.size() <= index) {
+            this.ranges.add(null);
+        }
+        this.ranges.set(index, builder);
+        return this;
+    }
+
+    @Info("Adds a chair placement range bounding box with custom parameters when a blockstate condition matches.")
+    public PlaceMatBlockBuilder addChairPlacementRange(Predicate<BlockState> predicate, Consumer<PlacementRangeBuilder> consumer) {
+        return addChairPlacementRange(getNextRangeIndex(), predicate, consumer);
+    }
+
+    @Info("Adds a chair placement range bounding box at a specific index with custom parameters when a blockstate condition matches.")
+    public PlaceMatBlockBuilder addChairPlacementRange(int index, Predicate<BlockState> predicate, Consumer<PlacementRangeBuilder> consumer) {
+        PlacementRangeBuilder builder = new PlacementRangeBuilder();
+        builder.chair = true;
+        consumer.accept(builder);
+        this.stateRanges.add(new StateRangeEntry(index, predicate, builder));
+        return this;
+    }
+
+    @Info("Adds a chair placement range bounding box when a blockstate property matches.")
+    public <T extends Comparable<T>> PlaceMatBlockBuilder addChairPlacementRange(Property<T> property, T value, Consumer<PlacementRangeBuilder> consumer) {
+        return addChairPlacementRange(state -> state.hasProperty(property) && Objects.equals(state.getValue(property), value), consumer);
+    }
+
+    @Info("Adds a chair placement range bounding box at a specific index when a blockstate property matches.")
+    public <T extends Comparable<T>> PlaceMatBlockBuilder addChairPlacementRange(int index, Property<T> property, T value, Consumer<PlacementRangeBuilder> consumer) {
+        return addChairPlacementRange(index, state -> state.hasProperty(property) && Objects.equals(state.getValue(property), value), consumer);
+    }
+
+    @Info("Adds a chair placement range bounding box when a blockstate property matches a value.")
+    public <T extends Comparable<T>> PlaceMatBlockBuilder addChairPlacementRange(Property<T> property, Collection<T> values, Consumer<PlacementRangeBuilder> consumer) {
+        return addChairPlacementRange(state -> state.hasProperty(property) && values.contains(state.getValue(property)), consumer);
+    }
+
+    @Info("Adds a chair placement range bounding box at a specific index when a blockstate property matches a value.")
+    public <T extends Comparable<T>> PlaceMatBlockBuilder addChairPlacementRange(int index, Property<T> property, Collection<T> values, Consumer<PlacementRangeBuilder> consumer) {
+        return addChairPlacementRange(index, state -> state.hasProperty(property) && values.contains(state.getValue(property)), consumer);
+    }
+
     @Info("Adds a custom range adjuster to modify placement ranges based on blockstate.")
     public PlaceMatBlockBuilder addRangeAdjuster(PlaceMatBlock.RangeAdjuster adjuster) {
         this.rangeAdjusters.add(adjuster);
@@ -347,7 +417,9 @@ public class PlaceMatBlockBuilder extends PlaceMatBlockBuilders {
 
     @Override
     public PlaceMatBlock createObject() {
-        PlaceMatBlock block = (PlaceMatBlock) TFCCompat.INSTANCE.createPlaceMatBlock(createProperties(), cardinal);
+        PlaceMatBlock block = isTable
+                ? (PlaceMatBlock) TFCCompat.INSTANCE.createPlaceMatTableBlock(createProperties())
+                : (PlaceMatBlock) TFCCompat.INSTANCE.createPlaceMatBlock(createProperties(), cardinal);
         block.containerSize(containerSize);
         block.maxStackSize(maxStackSize);
         if (disableExtraction) {
@@ -373,20 +445,24 @@ public class PlaceMatBlockBuilder extends PlaceMatBlockBuilders {
             PlacementRangeBuilder rangeBuilder = ranges.get(i);
             if (rangeBuilder != null) {
                 block.addRange(i, rangeBuilder.build());
-                for (PlaceMatBlock.RangeAdjuster adjuster : rangeBuilder.rangeAdjusters) {
+                for (IPlacementRangeProvider.RangeAdjuster adjuster : rangeBuilder.rangeAdjusters) {
                     int targetIndex = i;
                     block.addRangeAdjuster((state, range, index) -> index == targetIndex ? adjuster.adjust(state, range, index) : range);
                 }
             }
         }
         for (StateRangeEntry entry : stateRanges) {
-            block.addRange(entry.index(), entry.predicate(), entry.builder().build());
-            for (PlaceMatBlock.RangeAdjuster adjuster : entry.builder().rangeAdjusters) {
-                int targetIndex = entry.index();
-                block.addRangeAdjuster((state, range, index) -> index == targetIndex ? adjuster.adjust(state, range, index) : range);
+            if (entry.predicate() != null)
+            {
+                block.addRange(entry.index(), entry.predicate(), entry.builder().build());
+                for (IPlacementRangeProvider.RangeAdjuster adjuster : entry.builder().rangeAdjusters)
+                {
+                    int targetIndex = entry.index();
+                    block.addRangeAdjuster((state, range, index) -> index == targetIndex ? adjuster.adjust(state, range, index) : range);
+                }
             }
         }
-        for (PlaceMatBlock.RangeAdjuster adjuster : rangeAdjusters) {
+        for (IPlacementRangeProvider.RangeAdjuster adjuster : rangeAdjusters) {
             block.addRangeAdjuster(adjuster);
         }
         PlaceMatBlockEntities.addValidBEBlock(PlaceMatBlockEntities.PLACE_MAT, block);
@@ -415,7 +491,7 @@ public class PlaceMatBlockBuilder extends PlaceMatBlockBuilders {
         private float defaultPitch = 0;
         private float defaultRoll = 0;
         private float defaultElevation = 0;
-        private final List<PlaceMatBlock.RangeAdjuster> rangeAdjusters = new ArrayList<>();
+        private final List<IPlacementRangeProvider.RangeAdjuster> rangeAdjusters = new ArrayList<>();
 
         @Info("Adjusts this placement range when a blockstate condition matches using a new bounding box.")
         public PlacementRangeBuilder adjustForState(Predicate<BlockState> predicate, AABB newBox) {
@@ -590,8 +666,16 @@ public class PlaceMatBlockBuilder extends PlaceMatBlockBuilders {
             return this;
         }
 
-        public PlaceMatBlock.PlacementRange build() {
-            return new PlaceMatBlock.PlacementRange(
+        public boolean chair = false;
+
+        @Info("Marks this placement range as a chair zone.")
+        public PlacementRangeBuilder chair() {
+            this.chair = true;
+            return this;
+        }
+
+        public PlacementRange build() {
+            return new PlacementRange(
                     box,
                     (float) box.maxY,
                     disableRoll,
@@ -613,7 +697,8 @@ public class PlaceMatBlockBuilder extends PlaceMatBlockBuilders {
                     defaultYaw,
                     defaultPitch,
                     defaultRoll,
-                    defaultElevation);
+                    defaultElevation,
+                    chair);
         }
     }
 }

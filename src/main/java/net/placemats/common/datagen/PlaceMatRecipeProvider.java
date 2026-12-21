@@ -9,13 +9,14 @@ import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
+import net.minecraft.data.recipes.SpecialRecipeBuilder;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraftforge.common.Tags;
 import net.minecraftforge.common.crafting.ConditionalRecipe;
 import net.minecraftforge.common.crafting.conditions.ModLoadedCondition;
@@ -23,6 +24,7 @@ import net.minecraftforge.common.crafting.conditions.TrueCondition;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import net.placemats.common.data.PlaceMatBlocks;
+import net.placemats.common.data.RecipeSerializers;
 import org.jetbrains.annotations.NotNull;
 
 public class PlaceMatRecipeProvider extends RecipeProvider {
@@ -60,6 +62,19 @@ public class PlaceMatRecipeProvider extends RecipeProvider {
                         ? Items.SMOOTH_STONE_SLAB : Objects.requireNonNull(ForgeRegistries.ITEMS.getValue(tfcAlabaster))
         ));
 
+        ConditionalRecipe.builder()
+                .addCondition(TrueCondition.INSTANCE)
+                .addRecipe(consumer1 -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, PlaceMatBlocks.CABINETMAKER_TABLE.get())
+                        .pattern("III")
+                        .pattern("WWW")
+                        .pattern("W W")
+                        .define('I', Tags.Items.INGOTS_IRON)
+                        .define('W', ItemTags.PLANKS)
+                        .unlockedBy("has_iron", has(Tags.Items.INGOTS_IRON))
+                        .save(consumer1))
+                .generateAdvancement()
+                .build(consumer, PlaceMatBlocks.CABINETMAKER_TABLE.getId());
+
 
         ConditionalRecipe.builder()
                 // TFC version.
@@ -85,6 +100,8 @@ public class PlaceMatRecipeProvider extends RecipeProvider {
                 .generateAdvancement()
                 .build(consumer, PlaceMatBlocks.STORAGE_RACK.getId());
 
+        /*
+        TODO: I'll have to figure out what I want to do with wood variants later.
         PlaceMatBlocks.WOOD_STORAGE_RACKS.forEach(blockReg -> {
             String woodName = blockReg.getId().getPath().replace("_storage_rack", "");
             var slab = getSlab(woodName);
@@ -199,5 +216,13 @@ public class PlaceMatRecipeProvider extends RecipeProvider {
                     .build(consumer, blockReg.getId());
             }
         });
+
+         */
+
+        SpecialRecipeBuilder.special(RecipeSerializers.CLEAR_DYNAMIC_COLOR.get())
+                .save(consumer, "place_mats:clear_dynamic_color");
+
+        SpecialRecipeBuilder.special(RecipeSerializers.COPY_DYNAMIC_COLOR.get())
+                .save(consumer, "place_mats:copy_dynamic_color");
     }
 }

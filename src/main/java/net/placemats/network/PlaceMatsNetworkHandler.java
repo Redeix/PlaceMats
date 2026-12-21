@@ -5,7 +5,9 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 import net.placemats.PlaceMatMain;
+import net.placemats.network.packet.ApplyCabinetMakerCraftPacket;
 import net.placemats.network.packet.PlaceMatPacket;
+import net.placemats.network.packet.SetCabinetMakerGhostSlotPacket;
 import net.placemats.network.packet.SyncPlaceMatDefinitionsPacket;
 
 public class PlaceMatsNetworkHandler {
@@ -35,5 +37,17 @@ public class PlaceMatsNetworkHandler {
                 PlaceMatPacket::encode,
                 PlaceMatPacket::decode,
                 PlaceMatPacket::handle);
+        INSTANCE.registerMessage(
+                id(),
+                ApplyCabinetMakerCraftPacket.class,
+                ApplyCabinetMakerCraftPacket::encode,
+                ApplyCabinetMakerCraftPacket::decode,
+                ApplyCabinetMakerCraftPacket::handle);
+        INSTANCE.registerMessage(
+                id(),
+                SetCabinetMakerGhostSlotPacket.class,
+                SetCabinetMakerGhostSlotPacket::encode,
+                SetCabinetMakerGhostSlotPacket::decode,
+                SetCabinetMakerGhostSlotPacket::handle);
     }
 }

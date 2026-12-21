@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.fluids.FluidStack;
 import net.placemats.compat.ModCompat;
 
 import net.minecraft.network.chat.Component;
@@ -19,6 +20,8 @@ public interface TFCCompat {
     void applyTrait(ItemStack stack, Object trait);
     void removeTrait(ItemStack stack, Object trait);
     Object getTrait(ResourceLocation id);
+    boolean hasTrait(ItemStack stack, ResourceLocation traitId);
+    boolean hasTrait(ItemStack stack, Object trait);
     boolean isRotten(ItemStack stack);
     float getAverageTemperature(Level level, BlockPos pos);
     boolean hasFoodCapability(ItemStack stack);
@@ -32,4 +35,11 @@ public interface TFCCompat {
     Block createPlaceMatBlock(Block.Properties properties, boolean cardinal);
     Block createPlaceMatStairsBlock(Block.Properties properties);
     Block createPlaceMatAttachedStairsBlock(Block.Properties properties);
+    Block createPlaceMatTableBlock(Block.Properties properties);
+    Block createPlaceMatApronTableBlock(Block.Properties properties);
+    Block createPlaceMatTallTableBlock(Block.Properties properties);
+    Block createPlaceMatApronTallTableBlock(Block.Properties properties);
+    Block createPlaceMatTopBlock(Block.Properties properties);
+    FluidStack getContainedFluid(ItemStack stack);
+    boolean isFluidContainer(ItemStack stack);
 }

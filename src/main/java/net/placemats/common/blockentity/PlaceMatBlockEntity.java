@@ -1,11 +1,17 @@
 package net.placemats.common.blockentity;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import net.minecraft.core.Direction;
 import net.minecraft.network.Connection;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,6 +36,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.model.data.ModelData;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
@@ -39,14 +46,17 @@ import net.minecraftforge.items.ItemHandlerHelper;
 import lombok.Getter;
 import lombok.Setter;
 
+import net.placemats.common.block.IDynamicTexturedBlock;
+import net.placemats.common.block.LockType;
 import net.placemats.common.block.PlaceMatBlock;
 import net.placemats.common.block.PlaceMatCardinalBlock;
+import net.placemats.common.block.PlaceMatTallTableBlock;
+import net.placemats.common.block.InvisibleMatBlock;
+import net.placemats.common.block.PlacementRange;
 import net.placemats.common.data.PlaceMatTags;
 import net.placemats.common.data.resource.DefinitionManager;
 import net.placemats.compat.firmalife.FirmaLifeCompat;
 import net.placemats.compat.tfc.TFCCompat;
-
-import static net.placemats.common.block.PlaceMatBlock.*;
 
 /**
  * Place mat base block entity class.
@@ -57,9 +67,15 @@ import static net.placemats.common.block.PlaceMatBlock.*;
  */
 @SuppressWarnings("unused")
 @Getter
-public class PlaceMatBlockEntity extends BlockEntity {
+public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTexturedBlockEntity {
 
     private final List<PlacedItem> placedItems = new ArrayList<>();
+    private final Map<String, ResourceLocation> dynamicTextures = new HashMap<>();
+    private final Map<String, Integer> dynamicColors = new HashMap<>();
+    private final Map<String, Integer> dynamicEmissives = new HashMap<>();
+    private final Map<String, BlockState> dynamicMaterials = new HashMap<>();
+    @Nullable
+    private BlockState dynamicMaterial;
     @Setter
     private float currentRotation = 0;
     @Setter
@@ -76,12 +92,146 @@ public class PlaceMatBlockEntity extends BlockEntity {
     @Nullable
     private UUID lockedBy = null;
 
+    public LockType getLockType() {
+        return PlaceMatBlock.getLockType(getBlockState());
+    }
+
+    public boolean isLocked() {
+        return PlaceMatBlock.isLocked(getBlockState());
+    }
+
+    public boolean preventsInteraction() {
+        return PlaceMatBlock.preventsInteraction(getBlockState());
+    }
+
+    public boolean preventsDestruction() {
+        return PlaceMatBlock.preventsDestruction(getBlockState());
+    }
+
+    public boolean preventsOutlines() {
+        return PlaceMatBlock.preventsOutlines(getBlockState());
+    }
+
+    public Map<String, ResourceLocation> getDynamicTextures() {
+        return Collections.unmodifiableMap(dynamicTextures);
+    }
+
+    public void setDynamicTextures(Map<String, ResourceLocation> textures) {
+        this.dynamicTextures.clear();
+        if (textures != null) {
+            this.dynamicTextures.putAll(textures);
+        }
+        setChanged();
+        if (level != null && level.isClientSide) {
+            requestModelDataUpdate();
+        }
+    }
+
+    public Map<String, Integer> getDynamicColors() {
+        return Collections.unmodifiableMap(dynamicColors);
+    }
+
+    public void setDynamicColors(Map<String, Integer> colors) {
+        this.dynamicColors.clear();
+        if (colors != null) {
+            this.dynamicColors.putAll(colors);
+        }
+        setChanged();
+        if (level != null && level.isClientSide) {
+            requestModelDataUpdate();
+        }
+    }
+
+    @Override
+    public Map<String, Integer> getDynamicEmissives() {
+        return Collections.unmodifiableMap(this.dynamicEmissives);
+    }
+
+    @Override
+    public void setDynamicEmissives(Map<String, Integer> emissives) {
+        this.dynamicEmissives.clear();
+        if (emissives != null) {
+            this.dynamicEmissives.putAll(emissives);
+        }
+        setChanged();
+        if (this.level != null && this.level.isClientSide) {
+            requestModelDataUpdate();
+        }
+    }
+
+    @Override
+    public Map<String, BlockState> getDynamicMaterials() {
+        if (!this.dynamicMaterials.isEmpty()) {
+            return Collections.unmodifiableMap(this.dynamicMaterials);
+        }
+        if (this.dynamicMaterial != null) {
+            return Collections.singletonMap("0", this.dynamicMaterial);
+        }
+        Map<String, BlockState> resolved = IDynamicTexturedBlock.resolveBlockStatesFromTextures(this.dynamicTextures);
+        if (!resolved.isEmpty()) {
+            return resolved;
+        }
+        return Collections.emptyMap();
+    }
+
+    @Override
+    public void setDynamicMaterials(Map<String, BlockState> materials) {
+        this.dynamicMaterials.clear();
+        if (materials != null) {
+            this.dynamicMaterials.putAll(materials);
+        }
+        this.dynamicMaterial = this.dynamicMaterials.get("0");
+        setChanged();
+        if (level != null && level.isClientSide) {
+            requestModelDataUpdate();
+        }
+    }
+
+    @Override
+    @Nullable
+    public BlockState getDynamicMaterial() {
+        if (this.dynamicMaterials.containsKey("0")) {
+            return this.dynamicMaterials.get("0");
+        }
+        if (this.dynamicMaterial != null) {
+            return this.dynamicMaterial;
+        }
+        return IDynamicTexturedBlock.resolveBlockStateFromTextures(this.dynamicTextures);
+    }
+
+    @Override
+    public void setDynamicMaterial(@Nullable BlockState material) {
+        this.dynamicMaterial = material;
+        if (material != null) {
+            this.dynamicMaterials.put("0", material);
+        } else {
+            this.dynamicMaterials.remove("0");
+        }
+        setChanged();
+        if (level != null && level.isClientSide) {
+            requestModelDataUpdate();
+        }
+    }
+
+    @Override
+    public @NotNull ModelData getModelData() {
+        return getDynamicModelData(super.getModelData());
+    }
+
+    @Getter
     private final LazyOptional<IItemHandler> itemHandler = LazyOptional.of(() -> new IItemHandler() {
         @Override
         public int getSlots() {
             if (level == null)
                 return 0;
             BlockState state = level.getBlockState(worldPosition);
+            if (state.getBlock() instanceof PlaceMatTallTableBlock) {
+                BlockPos topPos = worldPosition.above();
+                if (level.getBlockEntity(topPos) instanceof PlaceMatBlockEntity topBE && level.getBlockState(topPos).getBlock() instanceof InvisibleMatBlock) {
+                    return topBE.getItemHandler().map(IItemHandler::getSlots).orElse(0);
+                }
+                return 0;
+            }
             if (state.getBlock() instanceof PlaceMatBlock pmb) {
                 return pmb.getContainerSize();
             }
@@ -90,6 +240,13 @@ public class PlaceMatBlockEntity extends BlockEntity {
 
         @Override
         public @NotNull ItemStack getStackInSlot(int slot) {
+            if (level != null && getBlockState().getBlock() instanceof PlaceMatTallTableBlock) {
+                BlockPos topPos = worldPosition.above();
+                if (level.getBlockEntity(topPos) instanceof PlaceMatBlockEntity topBE && level.getBlockState(topPos).getBlock() instanceof InvisibleMatBlock) {
+                    return topBE.getItemHandler().map(h -> h.getStackInSlot(slot)).orElse(ItemStack.EMPTY);
+                }
+                return ItemStack.EMPTY;
+            }
             if (slot >= 0 && slot < placedItems.size()) {
                 return placedItems.get(slot).stack;
             }
@@ -108,7 +265,14 @@ public class PlaceMatBlockEntity extends BlockEntity {
         public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
             if (level == null || stack.isEmpty())
                 return stack;
-            if (!(getBlockState().getBlock() instanceof PlaceMatBlock pmb) || getBlockState().getValue(LOCKED).equals(true))
+            if (getBlockState().getBlock() instanceof PlaceMatTallTableBlock) {
+                BlockPos topPos = worldPosition.above();
+                if (level.getBlockEntity(topPos) instanceof PlaceMatBlockEntity topBE && level.getBlockState(topPos).getBlock() instanceof InvisibleMatBlock) {
+                    return topBE.getItemHandler().map(h -> h.insertItem(slot, stack, simulate)).orElse(stack);
+                }
+                return stack;
+            }
+            if (!(getBlockState().getBlock() instanceof PlaceMatBlock pmb) || PlaceMatBlock.preventsInteraction(getBlockState()))
                 return stack;
 
             if (slot >= 0 && slot < placedItems.size()) {
@@ -116,8 +280,8 @@ public class PlaceMatBlockEntity extends BlockEntity {
                 // Try to stack into existing item.
                 if (ItemHandlerHelper.canItemStacksStack(target.stack, stack)) {
                     // Find the range this item belongs to.
-                    PlaceMatBlock.PlacementRange range = null;
-                    for (PlaceMatBlock.PlacementRange r : pmb.getPlacementRanges(getBlockState())) {
+                    PlacementRange range = null;
+                    for (PlacementRange r : pmb.getPlacementRanges(getBlockState())) {
                         if (Math.abs(target.baseHeight - r.box().minY) < 0.001f) {
                             float multiplier = getScaleMultiplier(r);
                             DefinitionManager.PlaceMatDefinition targetDef = getEffectiveDefinition(target.stack, r);
@@ -151,7 +315,7 @@ public class PlaceMatBlockEntity extends BlockEntity {
             } else if (slot >= placedItems.size() && slot < getSlots()) {
                 // Try to find a random position for a new item.
                 DefinitionManager.PlaceMatDefinition def = getEffectiveDefinition(stack, null);
-                for (PlaceMatBlock.PlacementRange range : pmb.getPlacementRanges(getBlockState())) {
+                for (PlacementRange range : pmb.getPlacementRanges(getBlockState())) {
                     if (!isInsertable(range, stack))
                         continue;
 
@@ -201,7 +365,15 @@ public class PlaceMatBlockEntity extends BlockEntity {
             if (level == null || amount <= 0)
                 return ItemStack.EMPTY;
 
-            if (getBlockState().getValue(LOCKED).equals(true))
+            if (getBlockState().getBlock() instanceof PlaceMatTallTableBlock) {
+                BlockPos topPos = worldPosition.above();
+                if (level.getBlockEntity(topPos) instanceof PlaceMatBlockEntity topBE && level.getBlockState(topPos).getBlock() instanceof InvisibleMatBlock) {
+                    return topBE.getItemHandler().map(h -> h.extractItem(slot, amount, simulate)).orElse(ItemStack.EMPTY);
+                }
+                return ItemStack.EMPTY;
+            }
+
+            if (PlaceMatBlock.preventsInteraction(getBlockState()))
                 return ItemStack.EMPTY;
 
             if (slot >= 0 && slot < placedItems.size()) {
@@ -237,6 +409,13 @@ public class PlaceMatBlockEntity extends BlockEntity {
 
         @Override
         public int getSlotLimit(int slot) {
+            if (level != null && getBlockState().getBlock() instanceof PlaceMatTallTableBlock) {
+                BlockPos topPos = worldPosition.above();
+                if (level.getBlockEntity(topPos) instanceof PlaceMatBlockEntity topBE && level.getBlockState(topPos).getBlock() instanceof InvisibleMatBlock) {
+                    return topBE.getItemHandler().map(h -> h.getSlotLimit(slot)).orElse(0);
+                }
+                return 0;
+            }
             if (getBlockState().getBlock() instanceof PlaceMatBlock pmb) {
                 return pmb.getMaxStackSize();
             }
@@ -245,6 +424,13 @@ public class PlaceMatBlockEntity extends BlockEntity {
 
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack stack) {
+            if (level != null && getBlockState().getBlock() instanceof PlaceMatTallTableBlock) {
+                BlockPos topPos = worldPosition.above();
+                if (level.getBlockEntity(topPos) instanceof PlaceMatBlockEntity topBE && level.getBlockState(topPos).getBlock() instanceof InvisibleMatBlock) {
+                    return topBE.getItemHandler().map(h -> h.isItemValid(slot, stack)).orElse(false);
+                }
+                return false;
+            }
             return true;
         }
     });
@@ -297,7 +483,7 @@ public class PlaceMatBlockEntity extends BlockEntity {
         float[] results = new float[n];
         for (int idx : sortedIndices) {
             PlacedItem item = placedItems.get(idx);
-            PlaceMatBlock.PlacementRange range = getRangeForItem(item);
+            PlacementRange range = getRangeForItem(item);
             DefinitionManager.PlaceMatDefinition def = getEffectiveDefinition(item.stack, range);
             float multiplier = getScaleMultiplier(range);
 
@@ -315,7 +501,7 @@ public class PlaceMatBlockEntity extends BlockEntity {
                     if (Math.abs(other.baseHeight - item.baseHeight) > 0.001f)
                         continue;
 
-                    PlaceMatBlock.PlacementRange otherRange = getRangeForItem(other);
+                    PlacementRange otherRange = getRangeForItem(other);
                     DefinitionManager.PlaceMatDefinition otherDef = getEffectiveDefinition(other.stack, otherRange);
                     float otherMultiplier = getScaleMultiplier(otherRange);
                     if (!otherDef.allowsStackingOnTop())
@@ -343,7 +529,7 @@ public class PlaceMatBlockEntity extends BlockEntity {
      * The height is determined based on stacking rules, the manual height offset, and any
      * placement range restrictions or conditions.
      */
-    public float calculateEffectiveHeight(ItemStack stack, Vec2 pos, float manualHeight, @Nullable PlaceMatBlock.PlacementRange targetRange) {
+    public float calculateEffectiveHeight(ItemStack stack, Vec2 pos, float manualHeight, @Nullable PlacementRange targetRange) {
         DefinitionManager.PlaceMatDefinition def = getEffectiveDefinition(stack, targetRange);
         float multiplier = getScaleMultiplier(targetRange);
 
@@ -375,7 +561,7 @@ public class PlaceMatBlockEntity extends BlockEntity {
                     if (!shouldStackOn(manualHeight, placedItems.size(), placed.manualHeight, i))
                         continue;
 
-                    PlaceMatBlock.PlacementRange otherRange = getRangeForItem(placed);
+                    PlacementRange otherRange = getRangeForItem(placed);
                     DefinitionManager.PlaceMatDefinition placedDef = getEffectiveDefinition(placed.stack, otherRange);
                     float placedMultiplier = getScaleMultiplier(otherRange);
                     if (!placedDef.allowsStackingOnTop())
@@ -405,8 +591,8 @@ public class PlaceMatBlockEntity extends BlockEntity {
     /**
      * Determines whether an item can be placed at a specific position and height on the PlaceMatBlock.
      */
-    public boolean canPlace(ItemStack stack, Vec2 pos, float height, @Nullable PlaceMatBlock.PlacementRange targetRange) {
-        if (stack.isEmpty() || stack.is(PlaceMatTags.Items.PLACE_MAT_BLACKLIST) || getBlockState().getValue(LOCKED).equals(true)) {
+    public boolean canPlace(ItemStack stack, Vec2 pos, float height, @Nullable PlacementRange targetRange) {
+        if (stack.isEmpty() || stack.is(PlaceMatTags.Items.PLACE_MAT_BLACKLIST) || PlaceMatBlock.preventsInteraction(getBlockState())) {
             return false;
         }
 
@@ -481,7 +667,7 @@ public class PlaceMatBlockEntity extends BlockEntity {
 
         boolean ok = true;
         for (PlacedItem placed : placedItems) {
-            PlaceMatBlock.PlacementRange range = getRangeForItem(placed);
+            PlacementRange range = getRangeForItem(placed);
             float pLimit = range != null ? range.maxHeight() : 1.0f;
             DefinitionManager.PlaceMatDefinition pDef = getEffectiveDefinition(placed.stack, range);
             float pMultiplier = getScaleMultiplier(range);
@@ -495,7 +681,7 @@ public class PlaceMatBlockEntity extends BlockEntity {
                 for (PlacedItem other : placedItems) {
                     if (placed == other)
                         continue;
-                    PlaceMatBlock.PlacementRange otherRange = getRangeForItem(other);
+                    PlacementRange otherRange = getRangeForItem(other);
                     if (otherRange != null && otherRange.collisionDisabled())
                         continue;
 
@@ -525,9 +711,9 @@ public class PlaceMatBlockEntity extends BlockEntity {
      * @param pitch the pitch angle of the item.
      * @param roll the roll angle of the item.
      * @param height the height at which the item is to be placed.
-     * @param targetRange an optional {@link PlaceMatBlock.PlacementRange} providing constraints.
+     * @param targetRange an optional {@link PlacementRange} providing constraints.
      */
-    public void placeItem(ItemStack stack, Vec2 pos, float rotation, float pitch, float roll, float height, @Nullable PlaceMatBlock.PlacementRange targetRange) {
+    public void placeItem(ItemStack stack, Vec2 pos, float rotation, float pitch, float roll, float height, @Nullable PlacementRange targetRange) {
         if (canPlace(stack, pos, height, targetRange)) {
             float finalRotation = rotation;
             float finalPitch = pitch;
@@ -629,12 +815,12 @@ public class PlaceMatBlockEntity extends BlockEntity {
     public boolean isExtractable(PlacedItem item) {
         if (level == null)
             return false;
-        if (!(getBlockState().getBlock() instanceof PlaceMatBlock pmb) || getBlockState().getValue(LOCKED).equals(true))
+        if (!(getBlockState().getBlock() instanceof PlaceMatBlock pmb) || PlaceMatBlock.preventsInteraction(getBlockState()))
             return false;
         if (pmb.isExtractionDisabled())
             return false;
 
-        for (PlaceMatBlock.PlacementRange range : pmb.getPlacementRanges(getBlockState())) {
+        for (PlacementRange range : pmb.getPlacementRanges(getBlockState())) {
             if (Math.abs(item.baseHeight - range.box().minY) < 0.001f) {
                 if (item.pos.x >= range.box().minX && item.pos.x <= range.box().maxX &&
                         item.pos.y >= range.box().minZ && item.pos.y <= range.box().maxZ) {
@@ -648,10 +834,10 @@ public class PlaceMatBlockEntity extends BlockEntity {
     /**
      * Determines whether the {@link ItemStack} can be inserted into the PlaceMatBlock by checking `isInsertionDisabled()`.
      */
-    public boolean isInsertable(PlaceMatBlock.PlacementRange range, ItemStack stack) {
+    public boolean isInsertable(PlacementRange range, ItemStack stack) {
         if (level == null)
             return false;
-        if (!(getBlockState().getBlock() instanceof PlaceMatBlock pmb) || getBlockState().getValue(LOCKED).equals(true))
+        if (!(getBlockState().getBlock() instanceof PlaceMatBlock pmb) || PlaceMatBlock.preventsInteraction(getBlockState()))
             return false;
         if (pmb.isInsertionDisabled())
             return false;
@@ -750,7 +936,7 @@ public class PlaceMatBlockEntity extends BlockEntity {
         removeTraits(stack, getRangeForItem(item));
     }
 
-    private void applyTraits(ItemStack stack, @Nullable PlaceMatBlock.PlacementRange range) {
+    private void applyTraits(ItemStack stack, @Nullable PlacementRange range) {
         if (level == null || level.isClientSide) {
             return;
         }
@@ -775,7 +961,7 @@ public class PlaceMatBlockEntity extends BlockEntity {
         }
     }
 
-    private void removeTraits(ItemStack stack, @Nullable PlaceMatBlock.PlacementRange range) {
+    private void removeTraits(ItemStack stack, @Nullable PlacementRange range) {
         if (level == null || level.isClientSide) {
             return;
         }
@@ -807,11 +993,11 @@ public class PlaceMatBlockEntity extends BlockEntity {
     }
 
     @Nullable
-    public PlaceMatBlock.PlacementRange getRangeForItem(PlacedItem item) {
+    public PlacementRange getRangeForItem(PlacedItem item) {
         if (!(getBlockState().getBlock() instanceof PlaceMatBlock pmb)) {
             return null;
         }
-        for (PlaceMatBlock.PlacementRange range : pmb.getPlacementRanges(getBlockState())) {
+        for (PlacementRange range : pmb.getPlacementRanges(getBlockState())) {
             if (Math.abs(item.baseHeight - range.box().minY) < 0.001f) {
                 if (item.pos.x >= range.box().minX && item.pos.x <= range.box().maxX &&
                         item.pos.y >= range.box().minZ && item.pos.y <= range.box().maxZ) {
@@ -822,8 +1008,8 @@ public class PlaceMatBlockEntity extends BlockEntity {
         return null;
     }
 
-    public DefinitionManager.PlaceMatDefinition getEffectiveDefinition(ItemStack stack, @Nullable PlaceMatBlock.PlacementRange range) {
-        DefinitionManager.PlaceMatDefinition def = DefinitionManager.getDefinition(stack.getItem());
+    public DefinitionManager.PlaceMatDefinition getEffectiveDefinition(ItemStack stack, @Nullable PlacementRange range) {
+        DefinitionManager.PlaceMatDefinition def = DefinitionManager.getEffectiveDefinition(stack, getBlockState(), range);
         if (getBlockState().getBlock() instanceof PlaceMatBlock pmb) {
             if (pmb.isDisableCustomModels() || (range != null && range.disableCustomModels())) {
                 return DefinitionManager.PlaceMatDefinition.DEFAULT(stack.getItem());
@@ -832,7 +1018,7 @@ public class PlaceMatBlockEntity extends BlockEntity {
         return def;
     }
 
-    public float getScaleMultiplier(@Nullable PlaceMatBlock.PlacementRange range) {
+    public float getScaleMultiplier(@Nullable PlacementRange range) {
         if (getBlockState().getBlock() instanceof PlaceMatBlock pmb) {
             float multiplier = pmb.getScaleMultiplier();
             if (range != null) {
@@ -843,7 +1029,7 @@ public class PlaceMatBlockEntity extends BlockEntity {
         return 1.0f;
     }
 
-    public float getEffectiveElevation(@Nullable PlaceMatBlock.PlacementRange range) {
+    public float getEffectiveElevation(@Nullable PlacementRange range) {
         if (getBlockState().getBlock() instanceof PlaceMatBlock pmb) {
             float elevation = pmb.getDefaultElevation();
             if (range != null) {
@@ -854,7 +1040,7 @@ public class PlaceMatBlockEntity extends BlockEntity {
         return 0.0f;
     }
 
-    public float[] getEffectiveRotation(@Nullable PlaceMatBlock.PlacementRange range) {
+    public float[] getEffectiveRotation(@Nullable PlacementRange range) {
         if (getBlockState().getBlock() instanceof PlaceMatBlock pmb) {
             float yaw = pmb.getDefaultYaw();
             float pitch = pmb.getDefaultPitch();
@@ -873,7 +1059,7 @@ public class PlaceMatBlockEntity extends BlockEntity {
      * Retrieves the targeted PlacedItem based on the given eye position/look vector calculation.
      */
     @Nullable
-    public PlacedItem getTargetedItem(Vec3 eyePos, Vec3 lookVec, BlockPos pos, @Nullable PlaceMatBlock.PlacementRange targetedRange) {
+    public PlacedItem getTargetedItem(Vec3 eyePos, Vec3 lookVec, BlockPos pos, @Nullable PlacementRange targetedRange) {
         double minDistance = Double.MAX_VALUE;
         PlacedItem targeted = null;
 
@@ -938,7 +1124,7 @@ public class PlaceMatBlockEntity extends BlockEntity {
         super.setBlockState(newState);
         if (!oldState.isAir() && level != null && !level.isClientSide && !placedItems.isEmpty()) {
             boolean onlyLockChanged = oldState.hasProperty(PlaceMatBlock.LOCKED) && newState.hasProperty(PlaceMatBlock.LOCKED)
-                    && oldState.setValue(PlaceMatBlock.LOCKED, false).equals(newState.setValue(PlaceMatBlock.LOCKED, false));
+                    && oldState.setValue(PlaceMatBlock.LOCKED, LockType.NONE).equals(newState.setValue(PlaceMatBlock.LOCKED, LockType.NONE));
             if (!onlyLockChanged && !oldState.equals(newState)) {
                 dropItems();
             }
@@ -954,6 +1140,13 @@ public class PlaceMatBlockEntity extends BlockEntity {
     @Override
     public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.ITEM_HANDLER) {
+            if (this.level != null && this.getBlockState().getBlock() instanceof PlaceMatTallTableBlock) {
+                BlockPos topPos = this.worldPosition.above();
+                if (this.level.getBlockEntity(topPos) instanceof PlaceMatBlockEntity topBE && this.level.getBlockState(topPos).getBlock() instanceof InvisibleMatBlock) {
+                    return topBE.getCapability(cap, side);
+                }
+                return LazyOptional.empty();
+            }
             return itemHandler.cast();
         }
         return super.getCapability(cap, side);
@@ -972,6 +1165,7 @@ public class PlaceMatBlockEntity extends BlockEntity {
         if (lockedBy != null) {
             tag.putUUID("lockedBy", lockedBy);
         }
+        saveDynamicData(tag);
         ListTag list = new ListTag();
         for (PlacedItem placed : placedItems) {
             CompoundTag itemTag = new CompoundTag();
@@ -996,6 +1190,10 @@ public class PlaceMatBlockEntity extends BlockEntity {
             this.lockedBy = tag.getUUID("lockedBy");
         } else {
             this.lockedBy = null;
+        }
+        loadDynamicData(tag);
+        if (level != null && level.isClientSide) {
+            requestModelDataUpdate();
         }
         List<PlacedItem> oldItems = new ArrayList<>(placedItems);
         placedItems.clear();
@@ -1071,6 +1269,105 @@ public class PlaceMatBlockEntity extends BlockEntity {
         }
     }
 
+    public @Nullable PlacementRange getRangeByIndex(int zoneIndex) {
+        if (zoneIndex < 0 || !(getBlockState().getBlock() instanceof PlaceMatBlock pmb)) {
+            return null;
+        }
+        List<PlacementRange> ranges = pmb.getPlacementRanges(getBlockState());
+        if (zoneIndex < ranges.size()) {
+            return ranges.get(zoneIndex);
+        }
+        return null;
+    }
+
+    public @Nullable Entity getEntityInRange(@Nullable PlacementRange range) {
+        if (level != null) {
+            return PlaceMatBlock.getEntityInRange(level, worldPosition, getBlockState(), range);
+        }
+        return null;
+    }
+
+    public @Nullable UUID getEntityUUIDInRange(@Nullable PlacementRange range) {
+        if (level != null) {
+            return PlaceMatBlock.getEntityUUIDInRange(level, worldPosition, getBlockState(), range);
+        }
+        return null;
+    }
+
+    public @Nullable EntityType<?> getEntityTypeInRange(@Nullable PlacementRange range) {
+        if (level != null) {
+            return PlaceMatBlock.getEntityTypeInRange(level, worldPosition, getBlockState(), range);
+        }
+        return null;
+    }
+
+    public boolean hasEntityInRange(@Nullable PlacementRange range) {
+        if (level != null) {
+            return PlaceMatBlock.hasEntityInRange(level, worldPosition, getBlockState(), range);
+        }
+        return false;
+    }
+
+    public @Nullable Mob getMobInRange(@Nullable PlacementRange range) {
+        if (level != null) {
+            return PlaceMatBlock.getMobInRange(level, worldPosition, getBlockState(), range);
+        }
+        return null;
+    }
+
+    public @Nullable UUID getMobUUIDInRange(@Nullable PlacementRange range) {
+        if (level != null) {
+            return PlaceMatBlock.getMobUUIDInRange(level, worldPosition, getBlockState(), range);
+        }
+        return null;
+    }
+
+    public @Nullable EntityType<?> getMobTypeInRange(@Nullable PlacementRange range) {
+        if (level != null) {
+            return PlaceMatBlock.getMobTypeInRange(level, worldPosition, getBlockState(), range);
+        }
+        return null;
+    }
+
+    public boolean hasMobInRange(@Nullable PlacementRange range) {
+        if (level != null) {
+            return PlaceMatBlock.hasMobInRange(level, worldPosition, getBlockState(), range);
+        }
+        return false;
+    }
+
+    public @Nullable Entity getEntityInZone(int zoneIndex) {
+        return getEntityInRange(getRangeByIndex(zoneIndex));
+    }
+
+    public @Nullable UUID getEntityUUIDInZone(int zoneIndex) {
+        return getEntityUUIDInRange(getRangeByIndex(zoneIndex));
+    }
+
+    public @Nullable EntityType<?> getEntityTypeInZone(int zoneIndex) {
+        return getEntityTypeInRange(getRangeByIndex(zoneIndex));
+    }
+
+    public boolean hasEntityInZone(int zoneIndex) {
+        return hasEntityInRange(getRangeByIndex(zoneIndex));
+    }
+
+    public @Nullable Mob getMobInZone(int zoneIndex) {
+        return getMobInRange(getRangeByIndex(zoneIndex));
+    }
+
+    public @Nullable UUID getMobUUIDInZone(int zoneIndex) {
+        return getMobUUIDInRange(getRangeByIndex(zoneIndex));
+    }
+
+    public @Nullable EntityType<?> getMobTypeInZone(int zoneIndex) {
+        return getMobTypeInRange(getRangeByIndex(zoneIndex));
+    }
+
+    public boolean hasMobInZone(int zoneIndex) {
+        return hasMobInRange(getRangeByIndex(zoneIndex));
+    }
+
     public static class PlacedItem {
         private final PlaceMatBlockEntity parent;
         public ItemStack stack;
@@ -1131,7 +1428,7 @@ public class PlaceMatBlockEntity extends BlockEntity {
         }
 
         public AABB getLogicalBox() {
-            PlaceMatBlock.PlacementRange range = parent.getRangeForItem(this);
+            PlacementRange range = parent.getRangeForItem(this);
             float multiplier = parent.getScaleMultiplier(range);
             float elevation = parent.getEffectiveElevation(range);
             float y = baseHeight + targetHeight + elevation;
@@ -1140,7 +1437,7 @@ public class PlaceMatBlockEntity extends BlockEntity {
         }
 
         public AABB getVisualBox() {
-            PlaceMatBlock.PlacementRange range = parent.getRangeForItem(this);
+            PlacementRange range = parent.getRangeForItem(this);
             float multiplier = parent.getScaleMultiplier(range);
             float elevation = parent.getEffectiveElevation(range);
             float y = baseHeight + visualHeight + elevation;

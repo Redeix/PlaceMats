@@ -3,9 +3,16 @@ package net.placemats.common.event;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.placemats.common.block.PlaceMatBlock;
+import net.placemats.common.block.PlacementRange;
+import net.placemats.config.ConfigHelpers;
 import org.jetbrains.annotations.Nullable;
 
 import net.placemats.compat.tfc.TFCCompat;
@@ -24,9 +31,13 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.items.ItemHandlerHelper;
+import net.placemats.common.block.PlaceMatCardinalBlock;
+import net.placemats.common.data.PlaceMatEntities;
+import net.placemats.common.entity.SeatEntity;
 
 import net.placemats.common.blockentity.PlaceMatBlockEntity;
 import net.placemats.common.blockentity.PlaceMatBlockEntity.PlacedItem;
@@ -34,17 +45,22 @@ import net.placemats.common.data.PlaceMatRecipeTypes;
 import net.placemats.common.recipe.PlaceMatRecipe;
 import net.placemats.compat.kjs.KJSCompat;
 
-import static net.placemats.common.block.PlaceMatBlock.*;
-
 /**
  * Handles placemat interactions for recipes and events.
  * TODO: Rewrite this class. A lot of it is redundant.
  */
+@SuppressWarnings("unused")
 public class PlaceMatInteractions {
 
+    public static final String CHAIR_COOLDOWN_TAG = "PlaceMatChairCooldown";
+    public static final int KICK_COOLDOWN_TICKS = 60;
+
     public static InteractionResult handleInteraction(PlaceMatBlockEntity placeMat, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player.isSpectator()) {
+            return InteractionResult.FAIL;
+        }
         Level level = placeMat.getLevel();
-        if (placeMat.getBlockState().getValue(LOCKED).equals(true))
+        if (PlaceMatBlock.preventsInteraction(placeMat.getBlockState()))
             return InteractionResult.PASS;
         if (level == null)
             return InteractionResult.PASS;
@@ -83,12 +99,299 @@ public class PlaceMatInteractions {
             }
         }
 
+        // Sitting interaction
+        if (placeMat.getBlockState().getBlock() instanceof PlaceMatBlock pmb) {
+            Vec3 relativeHit = hit.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ());
+            PlacementRange targetedRange = pmb.getTargetedPlacementRange(placeMat.getBlockState(), relativeHit);
+            if (targetedRange != null && targetedRange.chair()) {
+                if (!player.isShiftKeyDown()) {
+                    if (!level.isClientSide) {
+                        // Sit Mob
+                        List<Mob> leashedMobs = level.getEntitiesOfClass(
+                                Mob.class,
+                                player.getBoundingBox().inflate(7.0),
+                                mob -> mob.getLeashHolder() == player && !ConfigHelpers.isMobChairBlacklisted(mob.getType())
+                        );
+                        if (!leashedMobs.isEmpty()) {
+                            Mob leashedMob = leashedMobs.get(0);
+                            leashedMob.getPersistentData().remove(CHAIR_COOLDOWN_TAG);
+                            InteractionResult sitResult = sitEntity(level, pos, placeMat.getBlockState(), targetedRange, leashedMob);
+                            if (sitResult.consumesAction()) {
+                                //leashedMob.dropLeash(true, !player.getAbilities().instabuild);
+                                return sitResult;
+                            }
+                        }
+                    }
+                    // Sit Player
+                    return sitPlayer(level, pos, placeMat.getBlockState(), targetedRange, player);
+                } else {
+                    if (!level.isClientSide) {
+                        return kickEntity(level, pos, targetedRange);
+                    }
+                }
+            }
+        }
         return InteractionResult.PASS;
     }
 
+    /**
+     * Attempts to sit the player in the targeted placement range.
+     */
+    public static InteractionResult sitPlayer(Level level, BlockPos pos, BlockState state, PlacementRange range, Player player) {
+        if (player.isSpectator()) {
+            return InteractionResult.PASS;
+        }
+        return sitEntity(level, pos, state, range, player);
+    }
+
+    /**
+     * Attempts to sit an entity in the targeted placement range.
+     */
+    public static InteractionResult sitEntity(Level level, BlockPos pos, BlockState state, PlacementRange range, Entity entity) {
+        if (!range.chair()
+            || (!(entity instanceof Player) && entity.isPassenger())
+            || entity.isVehicle()
+            || !entity.isAlive()
+            || PlaceMatBlock.preventsInteraction(state)
+            || ConfigHelpers.isMobChairBlacklisted(entity.getType())
+        ) {
+            return InteractionResult.PASS;
+        }
+
+        if (entity.getPersistentData().contains(CHAIR_COOLDOWN_TAG)) {
+            if (level.getGameTime() < entity.getPersistentData().getLong(CHAIR_COOLDOWN_TAG)) {
+                return InteractionResult.PASS;
+            }
+        }
+
+        double localCenterX = (range.box().minX + range.box().maxX) / 2.0;
+        double localCenterY = range.box().minY;
+        double localCenterZ = (range.box().minZ + range.box().maxZ) / 2.0;
+
+        Vec3 worldHit = PlaceMatBlock.getWorldHitVec(state, new Vec3(localCenterX, localCenterY, localCenterZ));
+        double x = pos.getX() + worldHit.x;
+        double y = pos.getY() + worldHit.y;
+        double z = pos.getZ() + worldHit.z;
+
+        List<SeatEntity> seats = level.getEntitiesOfClass(SeatEntity.class, new AABB(x - 0.2, y - 0.2, z - 0.2, x + 0.2, y + 0.2, z + 0.2));
+        for (SeatEntity seat : seats) {
+            if (seat.isVehicle()) {
+                return InteractionResult.CONSUME;
+            }
+        }
+
+        if (level.isClientSide) {
+            return InteractionResult.SUCCESS;
+        }
+
+        for (SeatEntity seat : seats) {
+            seat.discard();
+        }
+
+        SeatEntity seat = PlaceMatEntities.SEAT.get().create(level);
+        if (seat != null) {
+            seat.setPos(x, y, z);
+            if (state.hasProperty(PlaceMatCardinalBlock.FACING)) {
+                seat.setYRot(state.getValue(PlaceMatCardinalBlock.FACING).toYRot());
+            }
+            level.addFreshEntity(seat);
+            entity.startRiding(seat, true);
+            return InteractionResult.SUCCESS;
+        }
+
+        return InteractionResult.PASS;
+    }
+
+
+    /**
+     * Attempts to kick an entity from a seat anywhere on the block.
+     */
+    public static InteractionResult kickEntity(Level level, BlockPos pos) {
+        return kickEntity(level, pos, null);
+    }
+
+    /**
+     * Attempts to kick an entity from a seat in the specified placement range.
+     */
+    public static InteractionResult kickEntity(Level level, BlockPos pos, @Nullable PlacementRange range) {
+        BlockState state = level.getBlockState(pos);
+        List<SeatEntity> seats;
+
+        if (range != null) {
+            double localCenterX = (range.box().minX + range.box().maxX) / 2.0;
+            double localCenterY = range.box().minY;
+            double localCenterZ = (range.box().minZ + range.box().maxZ) / 2.0;
+
+            Vec3 worldHit = PlaceMatBlock.getWorldHitVec(state, new Vec3(localCenterX, localCenterY, localCenterZ));
+            double x = pos.getX() + worldHit.x;
+            double y = pos.getY() + worldHit.y;
+            double z = pos.getZ() + worldHit.z;
+
+            seats = level.getEntitiesOfClass(SeatEntity.class, new AABB(x - 0.2, y - 0.2, z - 0.2, x + 0.2, y + 0.2, z + 0.2), seat -> !seat.getPassengers().isEmpty());
+        } else {
+            AABB seatArea = new AABB(pos).inflate(0, 1, 0);
+            seats = level.getEntitiesOfClass(SeatEntity.class, seatArea, seat -> !seat.getPassengers().isEmpty());
+        }
+
+        for (SeatEntity seat : seats) {
+            Entity passenger = seat.getFirstPassenger();
+            if (passenger != null && !(passenger instanceof Player)) {
+                passenger.stopRiding();
+                seat.discard();
+
+                // Prevent immediate re-entry with cooldown.
+                passenger.getPersistentData().putLong(CHAIR_COOLDOWN_TAG, level.getGameTime() + KICK_COOLDOWN_TICKS);
+
+                // Displace entity away from the block.
+                Direction facing = state.hasProperty(PlaceMatCardinalBlock.FACING) ? state.getValue(PlaceMatCardinalBlock.FACING) : Direction.SOUTH;
+                Vec3 seatPos = seat.position();
+                Vec3 dismountPos = null;
+
+                Direction[] tryDirs = new Direction[]{
+                        facing,
+                        facing.getClockWise(),
+                        facing.getCounterClockWise(),
+                        facing.getOpposite()
+                };
+
+                for (Direction dir : tryDirs) {
+                    BlockPos checkPos = pos.relative(dir);
+                    if (level.getBlockState(checkPos).getCollisionShape(level, checkPos).isEmpty() &&
+                            !level.getBlockState(checkPos.below()).getCollisionShape(level, checkPos.below()).isEmpty()) {
+                        dismountPos = new Vec3(checkPos.getX() + 0.5, checkPos.getY(), checkPos.getZ() + 0.5);
+                        facing = dir;
+                        break;
+                    }
+                }
+
+                if (dismountPos == null) {
+                    for (Direction dir : tryDirs) {
+                        BlockPos checkPos = pos.relative(dir);
+                        if (level.getBlockState(checkPos).getCollisionShape(level, checkPos).isEmpty()) {
+                            dismountPos = new Vec3(checkPos.getX() + 0.5, checkPos.getY(), checkPos.getZ() + 0.5);
+                            facing = dir;
+                            break;
+                        }
+                    }
+                }
+
+                if (dismountPos != null) {
+                    passenger.teleportTo(dismountPos.x, dismountPos.y, dismountPos.z);
+                } else {
+                    passenger.setPos(seatPos.x + facing.getStepX() * 0.8, seatPos.y, seatPos.z + facing.getStepZ() * 0.8);
+                }
+
+                passenger.setDeltaMovement(facing.getStepX() * 0.25, 0.15, facing.getStepZ() * 0.25);
+                passenger.hurtMarked = true;
+
+                return InteractionResult.SUCCESS;
+            }
+        }
+        return InteractionResult.PASS;
+    }
+
+    /**
+     * Gets the entity currently in the placement range.
+     */
+    public static @Nullable Entity getEntityInRange(Level level, BlockPos pos, BlockState state, @Nullable PlacementRange range) {
+        if (level == null || range == null) {
+            return null;
+        }
+
+        if (range.chair()) {
+            double localCenterX = (range.box().minX + range.box().maxX) / 2.0;
+            double localCenterY = range.box().minY;
+            double localCenterZ = (range.box().minZ + range.box().maxZ) / 2.0;
+
+            Vec3 worldHit = PlaceMatBlock.getWorldHitVec(state, new Vec3(localCenterX, localCenterY, localCenterZ));
+            double x = pos.getX() + worldHit.x;
+            double y = pos.getY() + worldHit.y;
+            double z = pos.getZ() + worldHit.z;
+
+            List<SeatEntity> seats = level.getEntitiesOfClass(
+                SeatEntity.class,
+                new AABB(x - 0.2, y - 0.2, z - 0.2, x + 0.2, y + 0.2, z + 0.2)
+            );
+            for (SeatEntity seat : seats) {
+                Entity passenger = seat.getFirstPassenger();
+                if (passenger != null && passenger.isAlive()) {
+                    return passenger;
+                }
+            }
+
+            return null;
+        }
+
+        AABB worldRangeBox = PlaceMatBlock.getWorldRangeBox(state, pos, range);
+        List<Entity> entities = level.getEntitiesOfClass(
+            Entity.class,
+            worldRangeBox,
+            e -> e.isAlive() && !(e instanceof SeatEntity)
+        );
+        return entities.isEmpty() ? null : entities.get(0);
+    }
+
+    /**
+     * Gets the UUID of the entity in the placement range, if any.
+     */
+    public static @Nullable UUID getEntityUUIDInRange(Level level, BlockPos pos, BlockState state, @Nullable PlacementRange range) {
+        Entity entity = getEntityInRange(level, pos, state, range);
+        return entity != null ? entity.getUUID() : null;
+    }
+
+    /**
+     * Gets the EntityType of the entity in the placement range, if any.
+     */
+    public static @Nullable EntityType<?> getEntityTypeInRange(Level level, BlockPos pos, BlockState state, @Nullable PlacementRange range) {
+        Entity entity = getEntityInRange(level, pos, state, range);
+        return entity != null ? entity.getType() : null;
+    }
+
+    /**
+     * Returns whether there is an entity currently in the placement range.
+     */
+    public static boolean hasEntityInRange(Level level, BlockPos pos, BlockState state, @Nullable PlacementRange range) {
+        return getEntityInRange(level, pos, state, range) != null;
+    }
+
+    /**
+     * Gets the Mob currently in the specified placement range, if any.
+     */
+    public static @Nullable Mob getMobInRange(Level level, BlockPos pos, BlockState state, @Nullable PlacementRange range) {
+        Entity entity = getEntityInRange(level, pos, state, range);
+        return entity instanceof Mob mob ? mob : null;
+    }
+
+    /**
+     * Gets the UUID of the Mob in the placement range, if any.
+     */
+    public static @Nullable UUID getMobUUIDInRange(Level level, BlockPos pos, BlockState state, @Nullable PlacementRange range) {
+        Mob mob = getMobInRange(level, pos, state, range);
+        return mob != null ? mob.getUUID() : null;
+    }
+
+    /**
+     * Gets the EntityType of the Mob in the placement range, if any.
+     */
+    public static @Nullable EntityType<?> getMobTypeInRange(Level level, BlockPos pos, BlockState state, @Nullable PlacementRange range) {
+        Mob mob = getMobInRange(level, pos, state, range);
+        return mob != null ? mob.getType() : null;
+    }
+
+    /**
+     * Returns whether there is a Mob currently in the placement range.
+     */
+    public static boolean hasMobInRange(Level level, BlockPos pos, BlockState state, @Nullable PlacementRange range) {
+        return getMobInRange(level, pos, state, range) != null;
+    }
+
+
     public static boolean handleLeftClick(PlaceMatBlockEntity placeMat, Player player, @Nullable BlockHitResult hit) {
+        if (player.isSpectator()) {
+            return false;
+        }
         Level level = placeMat.getLevel();
-        if (placeMat.getBlockState().getValue(LOCKED).equals(true))
+        if (PlaceMatBlock.preventsInteraction(placeMat.getBlockState()))
             return false;
         if (level == null)
             return false;
@@ -156,7 +459,7 @@ public class PlaceMatInteractions {
         Level level = placeMat.getLevel();
         if (level == null)
             return false;
-        if (placeMat.getBlockState().getValue(LOCKED).equals(true))
+        if (PlaceMatBlock.preventsInteraction(placeMat.getBlockState()))
             return false;
 
         ItemStack inputStack = player.getItemInHand(hand);
@@ -263,7 +566,7 @@ public class PlaceMatInteractions {
                 if (result.isEmpty()) continue;
                 if (targeted != null && targetDepleted) {
                     // Try to put it back on the mat.
-                    PlaceMatBlock.PlacementRange range = placeMat.getRangeForItem(targeted);
+                    PlacementRange range = placeMat.getRangeForItem(targeted);
                     if (range != null && placeMat.isInsertable(range, result)) {
                         targeted.stack = result;
                         targetDepleted = false;
@@ -322,7 +625,7 @@ public class PlaceMatInteractions {
         return InteractionResult.sidedSuccess(be.getLevel().isClientSide);
     }
 
-    public static InteractionResult handleEatDrink(PlaceMatBlockEntity foodPlacer, Player player, PlacedItem targeted, Level level) {
+    public static InteractionResult handleEatDrink(PlaceMatBlockEntity pmbe, Player player, PlacedItem targeted, Level level) {
         ItemStack stack = targeted.stack;
         int countBefore = stack.getCount();
 
@@ -330,7 +633,7 @@ public class PlaceMatInteractions {
         boolean isEdible = stack.getItem().isEdible() || TFCCompat.INSTANCE.hasFoodCapability(stack);
         boolean isDrinkable = anim == UseAnim.DRINK;
 
-        if (isEdible || isDrinkable && !foodPlacer.getBlockState().getValue(LOCKED).equals(true)) {
+        if ((isEdible || isDrinkable) && !PlaceMatBlock.preventsInteraction(pmbe.getBlockState())) {
             FoodProperties foodProperties = stack.getFoodProperties(player);
             boolean canAlwaysEat = foodProperties != null && foodProperties.canAlwaysEat();
             if (isDrinkable || player.canEat(canAlwaysEat)) {
@@ -359,11 +662,11 @@ public class PlaceMatInteractions {
                     if (!result.isEmpty()) {
                         if (result != stack) {
                             // Replaced item.
-                            foodPlacer.removeTraitsFromStack(result, targeted);
+                            pmbe.removeTraitsFromStack(result, targeted);
                             if (stack.isEmpty()) {
                                 // Put it back on the mat.
-                                PlaceMatBlock.PlacementRange range = foodPlacer.getRangeForItem(targeted);
-                                if (range != null && foodPlacer.isInsertable(range, result)) {
+                                PlacementRange range = pmbe.getRangeForItem(targeted);
+                                if (range != null && pmbe.isInsertable(range, result)) {
                                     targeted.stack = result;
                                 } else {
                                     ItemHandlerHelper.giveItemToPlayer(player, result);
@@ -374,7 +677,7 @@ public class PlaceMatInteractions {
                             }
                         } else {
                             // Same item, already on mat.
-                            foodPlacer.removeTraitsFromStack(result, targeted);
+                            pmbe.removeTraitsFromStack(result, targeted);
                         }
                     }
 
@@ -383,11 +686,11 @@ public class PlaceMatInteractions {
                     }
 
                     if (targeted.stack.isEmpty()) {
-                        foodPlacer.removeItem(targeted);
+                        pmbe.removeItem(targeted);
                     } else {
-                        foodPlacer.updateTargetHeights();
-                        foodPlacer.setChanged();
-                        level.sendBlockUpdated(foodPlacer.getBlockPos(), foodPlacer.getBlockState(), foodPlacer.getBlockState(), 3);
+                        pmbe.updateTargetHeights();
+                        pmbe.setChanged();
+                        level.sendBlockUpdated(pmbe.getBlockPos(), pmbe.getBlockState(), pmbe.getBlockState(), 3);
                     }
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
