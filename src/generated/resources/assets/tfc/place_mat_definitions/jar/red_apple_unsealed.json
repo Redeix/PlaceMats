@@ -1,0 +1,16 @@
+{
+  "item": "tfc:jar/red_apple_unsealed",
+  "lay_flat": false,
+  "model": "tfc:block/jar/red_apple_unsealed",
+  "pos": [
+    0.28,
+    0.0,
+    0.28
+  ],
+  "scale": 0.6,
+  "size": [
+    0.1875,
+    0.1875,
+    0.24
+  ]
+}

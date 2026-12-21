@@ -12,9 +12,9 @@ public class DefinitionHelpers {
      * <li>Scale: 1f
      * <li>Flat: false
      * <li>Rotten: false
-     * @param id The item id string (e.g., "tfc:food/red_apple")
-     * @param namespace The item namespace string (e.g., "tfc")
-     * @param name The food name string (e.g., "red_apple", "green_apple")
+     * @param id The item id string (ex. "tfc:food/red_apple")
+     * @param namespace The item namespace string (ex. "tfc")
+     * @param name The food name string (ex. "red_apple", "green_apple")
      * @return A pre-configured Definition object.
      */
     public static Definition food3x3(String id, String namespace, String name) {
@@ -34,8 +34,8 @@ public class DefinitionHelpers {
      * <li>Scale: 1f
      * <li>Flat: false
      * <li>Rotten: false
-     * @param id The item id string (e.g., "minecraft:apple")
-     * @param name The food name string (e.g., "apple")
+     * @param id The item id string (ex. "minecraft:apple")
+     * @param name The food name string (ex. "apple")
      * @return A pre-configured Definition object.
      */
     public static Definition minecraftFood3x3(String id, String name) {
@@ -48,9 +48,9 @@ public class DefinitionHelpers {
      * <li>Scale: 1f
      * <li>Flat: false
      * <li>Rotten: true
-     * @param id The item id string (e.g., "tfc:food/red_apple")
-     * @param namespace The item namespace string (e.g., "tfc")
-     * @param name The food name string (e.g., "red_apple", "green_apple")
+     * @param id The item id string (ex. "tfc:food/red_apple")
+     * @param namespace The item namespace string (ex. "tfc")
+     * @param name The food name string (ex. "red_apple", "green_apple")
      * @return A pre-configured Definition object.
      */
     public static Definition rottenFood3x3(String id, String namespace, String name) {
@@ -74,12 +74,30 @@ public class DefinitionHelpers {
      * <li>Scale: 1f
      * <li>Flat: false
      * <li>Rotten: true
-     * @param id The item id string (e.g., "tfc:food/red_apple")
-     * @param name The food name string (e.g., "red_apple", "green_apple")
+     * @param id The item id string (ex. "tfc:food/red_apple")
+     * @param name The food name string (ex. "red_apple", "green_apple")
      * @return A pre-configured Definition object.
      */
     public static Definition tfcFood3x3(String id, String name) {
         return rottenFood3x3(id, "tfc", name);
+    }
+
+    /**
+     * Generates a TFC Jam Jar Definition using TFC's built-in block/jar/<name> model.
+     * <li>Size: 0.375 x 0.375 x 0.5f
+     * <li>Scale: 1f
+     * <li>Flat: false
+     * @param id The item id string (ex. "tfc:jar/blackberry")
+     * @param name The fruit name string (ex. "blackberry")
+     * @return A pre-configured Definition object.
+     */
+    public static Definition tfcJar(String id, String name) {
+        return new Definition(id)
+                .pos(0.28f, 0f, 0.28f)
+                .size(3/16f, 3/16f, 0.24f)
+                .scale(0.6f)
+                .flat(false)
+                .model("tfc:block/jar" + name);
     }
 
     //TODO: WIP fluid rendering

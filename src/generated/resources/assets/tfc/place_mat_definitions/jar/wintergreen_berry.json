@@ -1,0 +1,16 @@
+{
+  "item": "tfc:jar/wintergreen_berry",
+  "lay_flat": false,
+  "model": "tfc:block/jar/wintergreen_berry",
+  "pos": [
+    0.28,
+    0.0,
+    0.28
+  ],
+  "scale": 0.6,
+  "size": [
+    0.1875,
+    0.1875,
+    0.24
+  ]
+}

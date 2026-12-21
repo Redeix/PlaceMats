@@ -1,0 +1,16 @@
+{
+  "item": "tfc:jar/bunchberry",
+  "lay_flat": false,
+  "model": "tfc:block/jar/bunchberry",
+  "pos": [
+    0.28,
+    0.0,
+    0.28
+  ],
+  "scale": 0.6,
+  "size": [
+    0.1875,
+    0.1875,
+    0.24
+  ]
+}

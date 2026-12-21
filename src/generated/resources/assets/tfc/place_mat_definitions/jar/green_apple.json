@@ -1,0 +1,16 @@
+{
+  "item": "tfc:jar/green_apple",
+  "lay_flat": false,
+  "model": "tfc:block/jar/green_apple",
+  "pos": [
+    0.28,
+    0.0,
+    0.28
+  ],
+  "scale": 0.6,
+  "size": [
+    0.1875,
+    0.1875,
+    0.24
+  ]
+}
