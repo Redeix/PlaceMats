@@ -1,0 +1,18 @@
+{
+  "fluid_texture_index": "1",
+  "item": "tfc:wooden_bucket",
+  "lay_flat": false,
+  "max_stack_size": 1,
+  "model": "place_mats:render/tfc/wood_bucket",
+  "pos": [
+    0.0,
+    -0.26,
+    0.075
+  ],
+  "scale": 1.0,
+  "size": [
+    0.3125,
+    0.3125,
+    0.375
+  ]
+}

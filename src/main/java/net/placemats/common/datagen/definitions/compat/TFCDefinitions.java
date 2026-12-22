@@ -30,6 +30,10 @@ public enum TFCDefinitions implements IPlaceMatDefinition {
     OLIVINE_GLASS_BOTTLE(tfcBottle("tfc:olivine_glass_bottle", "olivine")),
     HEMATITIC_GLASS_BOTTLE(tfcBottle("tfc:hematitic_glass_bottle", "hematitic")),
     VOLCANIC_GLASS_BOTTLE(tfcBottle("tfc:volcanic_glass_bottle", "volcanic")),
+    // Buckets
+    WOODEN_BUCKET(bucket("tfc:wooden_bucket", "tfc", "wood")),
+    RED_STEEL_BUCKET(bucket("tfc:metal/bucket/red_steel", "tfc", "red_steel")),
+    BLUE_STEEL_BUCKET(bucket("tfc:metal/bucket/blue_steel", "tfc", "blue_steel")),
     // Jars
     EMPTY_JAR(tfcJar("tfc:empty_jar", "tfc:block/jar/empty")),
     EMPTY_JAR_WITH_LID(tfcJar("tfc:empty_jar_with_lid", "tfc:block/jar"));

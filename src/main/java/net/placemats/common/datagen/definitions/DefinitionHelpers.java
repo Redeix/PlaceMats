@@ -140,7 +140,7 @@ public class DefinitionHelpers {
     /**
      * Generates a TFC Bottle Definition.
      * <li>Size: 3/16f x 3/16f x 0.24f
-     * <li>Scale: 0.6f
+     * <li>Scale: 1.2f
      * <li>Flat: false
      * @param id The item id string (ex. "tfc:olivine_glass_bottle")
      * @param type The glass type (ex. "olivine")
@@ -159,5 +159,32 @@ public class DefinitionHelpers {
                     new String[]{"0", texturePath},
                     new String[]{"1", "place_mats:item/render/empty"}
                 ));
+    }
+
+    /**
+     * Generates a Bucket Definition.
+     * <li>Size: 5/16f x 5/16f x 6/16f
+     * <li>Scale: 1f
+     * <li>Flat: false
+     * @param id The item id string (ex. "tfc:wooden_bucket")
+     * @param namespace The mod namespace string (ex. "tfc")
+     * @param type The bucket type (ex. "wood", "iron", "blue_steel", "red_steel")
+     * @return A pre-configured Definition object.
+     */
+    public static Definition bucket(String id, String namespace, String type) {
+        String modelPath = "place_mats:render/" + namespace + "/" + type + "_bucket";
+        String texturePath = "place_mats:item/render/buckets/" + type + "_bucket";
+
+        return new Definition(id)
+            .size(5/16f, 5/16f, 6/16f)
+            .pos(0, -0.26f, 0.075f)
+            .scale(1.2f)
+            .flat(false)
+            .maxStackSize(1)
+            .fluidTextureIndex(1)
+            .model(Definition.parentModel(modelPath, "place_mats:render/bucket_parent",
+                new String[]{"0", texturePath},
+                new String[]{"1", "place_mats:item/render/empty"}
+            ));
     }
 }
