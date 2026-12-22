@@ -20,13 +20,18 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.LingeringPotionItem;
+import net.minecraft.world.item.ThrowablePotionItem;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
@@ -449,6 +454,11 @@ public class PlaceMatInteractions {
                         return true;
                     }
 
+                    if (handleThrowablePotion(placeMat, player, targeted, level) != InteractionResult.PASS) {
+                        placeMat.markInteracted();
+                        return true;
+                    }
+
                     if (handleEatDrink(placeMat, player, targeted, level) != InteractionResult.PASS) {
                         placeMat.markInteracted();
                         return true;
@@ -685,13 +695,48 @@ public class PlaceMatInteractions {
         return SimulatedBlockRegistry.interact(placeMat, targeted, player, hand, hit);
     }
 
+    public static InteractionResult handleThrowablePotion(PlaceMatBlockEntity pmbe, Player player, PlacedItem targeted, Level level) {
+        ItemStack stack = targeted.stack;
+        if (!(stack.getItem() instanceof ThrowablePotionItem potionItem) || PlaceMatBlock.preventsInteraction(pmbe.getBlockState())) {
+            return InteractionResult.PASS;
+        }
+
+        if (!level.isClientSide) {
+            SoundEvent throwSound = potionItem instanceof LingeringPotionItem
+                    ? SoundEvents.LINGERING_POTION_THROW
+                    : SoundEvents.SPLASH_POTION_THROW;
+            SoundSource soundSource = potionItem instanceof LingeringPotionItem
+                    ? SoundSource.NEUTRAL
+                    : SoundSource.PLAYERS;
+            level.playSound(null, player.getX(), player.getY(), player.getZ(), throwSound, soundSource, 0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
+
+            ItemStack thrownStack = stack.copy();
+            thrownStack.setCount(1);
+            ThrownPotion thrownPotion = new ThrownPotion(level, player);
+            thrownPotion.setItem(thrownStack);
+            thrownPotion.shootFromRotation(player, player.getXRot(), player.getYRot(), -20.0F, 0.5F, 1.0F);
+            level.addFreshEntity(thrownPotion);
+            player.awardStat(Stats.ITEM_USED.get(potionItem));
+
+            stack.shrink(1);
+            if (targeted.stack.isEmpty()) {
+                pmbe.removeItem(targeted);
+            } else {
+                pmbe.updateTargetHeights();
+                pmbe.setChanged();
+                level.sendBlockUpdated(pmbe.getBlockPos(), pmbe.getBlockState(), pmbe.getBlockState(), 3);
+            }
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
     public static InteractionResult handleEatDrink(PlaceMatBlockEntity pmbe, Player player, PlacedItem targeted, Level level) {
         ItemStack stack = targeted.stack;
         int countBefore = stack.getCount();
 
         UseAnim anim = stack.getUseAnimation();
         boolean isEdible = stack.getItem().isEdible() || TFCCompat.INSTANCE.hasFoodCapability(stack);
-        boolean isDrinkable = anim == UseAnim.DRINK;
+        boolean isDrinkable = anim == UseAnim.DRINK && !(stack.getItem() instanceof ThrowablePotionItem);
 
         if ((isEdible || isDrinkable) && !PlaceMatBlock.preventsInteraction(pmbe.getBlockState())) {
             FoodProperties foodProperties = stack.getFoodProperties(player);
