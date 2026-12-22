@@ -137,31 +137,26 @@ public class DefinitionHelpers {
                 .simulateBlock();
     }
 
-    //TODO: WIP fluid rendering
-//    public static Definition bucket(String id, String namespace, String name, boolean isWooden) {
-//        String modelPath = "place_mats:render/" + namespace + "/" + name;
-//        String texturePath;
-//        if (isWooden) {
-//            texturePath = "place_mats:item/render/buckets/wood_bucket";
-//        } else {
-//            texturePath = "place_mats:item/render/buckets/iron_bucket";
-//        }
-//
-//        return new Definition(id)
-//            .size(5/16f, 5/16f, 6/16f)
-//            .pos(0, -0.26f, 0.075f)
-//            .scale(1f)
-//            .flat(false)
-//            //.fluidTextureIndex(1)
-//            .containsFluid(c -> c
-//                .model(Definition.parentModel(modelPath + "_filled", "place_mats:render/bucket_parent",
-//                    new String[]{"0", texturePath},
-//                    new String[]{"1", "place_mats:item/render/white_test"}
-//                ))
-//            )
-//            .model(Definition.parentModel(modelPath, "place_mats:render/bucket_parent",
-//                new String[]{"0", texturePath},
-//                new String[]{"1", "place_mats:item/render/empty"}
-//            ));
-//    }
+    /**
+     * Generates a TFC Bottle Definition.
+     * <li>Size: 3/16f x 3/16f x 0.24f
+     * <li>Scale: 0.6f
+     * <li>Flat: false
+     * @param id The item id string (ex. "tfc:olivine_glass_bottle")
+     * @param type The glass type (ex. "olivine")
+     * @return A pre-configured Definition object.
+     */
+    public static Definition tfcBottle(String id, String type) {
+        String modelPath = "place_mats:render/bottles/" + type + "_glass_bottle";
+        String texturePath = "place_mats:item/render/bottles/" + type + "_glass_bottle";
+        return new Definition(id)
+                .size(3/16f, 3/16f, 0.24f)
+                .scale(1f)
+                .flat(false)
+                .maxStackSize(1)
+                .model(Definition.parentModel(modelPath, "place_mats:render/bottle_parent",
+                    new String[]{"0", texturePath},
+                    new String[]{"1", "place_mats:item/render/empty"}
+                ));
+    }
 }

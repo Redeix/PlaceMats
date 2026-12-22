@@ -25,6 +25,11 @@ public enum TFCDefinitions implements IPlaceMatDefinition {
     GREEN_APPLE(tfcFood3x3("tfc:food/green_apple", "green_apple")),
     // Meals,
     CAKE(new Definition("tfc:cake").size(0.45f, 0.45f, 0.25f).scale(0.5f).flat(false).maxStackSize(1).simulateBlock()),
+    // Bottles
+    SILICA_GLASS_BOTTLE(tfcBottle("tfc:silica_glass_bottle", "silica")),
+    OLIVINE_GLASS_BOTTLE(tfcBottle("tfc:olivine_glass_bottle", "olivine")),
+    HEMATITIC_GLASS_BOTTLE(tfcBottle("tfc:hematitic_glass_bottle", "hematitic")),
+    VOLCANIC_GLASS_BOTTLE(tfcBottle("tfc:volcanic_glass_bottle", "volcanic")),
     // Jars
     EMPTY_JAR(tfcJar("tfc:empty_jar", "tfc:block/jar/empty")),
     EMPTY_JAR_WITH_LID(tfcJar("tfc:empty_jar_with_lid", "tfc:block/jar"));
