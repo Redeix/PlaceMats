@@ -30,6 +30,8 @@ public enum FirmalifeDefinitions implements IPlaceMatDefinition {
     HEMATITIC_BOTTLE(firmalifeWineBottle("firmalife:empty_hematitic_wine_bottle", "firmalife:block/hematitic_wine_bottle")),
     VOLCANIC_WINE(firmalifeWineBottle("firmalife:volcanic_wine_bottle", "firmalife:block/volcanic_wine_bottle")),
     VOLCANIC_BOTTLE(firmalifeWineBottle("firmalife:empty_volcanic_wine_bottle", "firmalife:block/volcanic_wine_bottle")),
+    WINE_GLASS(new Definition("firmalife:wine_glass").size(3/16f, 3/16f, 0.3f).scale(1.2f).flat(false)
+            .maxStackSize(1).fluidTextureIndex(1).model("place_mats:render/wine_glass")),
     // Cheese Wheels
     CHEDDAR_WHEEL(firmalifeCheeseWheel("firmalife:cheddar_wheel")),
     CHEVRE_WHEEL(firmalifeCheeseWheel("firmalife:chevre_wheel")),

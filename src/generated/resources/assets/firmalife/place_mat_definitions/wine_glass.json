@@ -1,0 +1,13 @@
+{
+  "fluid_texture_index": "1",
+  "item": "firmalife:wine_glass",
+  "lay_flat": false,
+  "max_stack_size": 1,
+  "model": "place_mats:render/wine_glass",
+  "scale": 1.2,
+  "size": [
+    0.1875,
+    0.1875,
+    0.3
+  ]
+}
