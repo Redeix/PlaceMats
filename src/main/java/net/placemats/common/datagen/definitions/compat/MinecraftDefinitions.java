@@ -18,11 +18,11 @@ public enum MinecraftDefinitions implements IPlaceMatDefinition
     GLASS_BOTTLE(genericBottle("minecraft:glass_bottle", "glass", "place_mats:item/render/empty", "potion")),
     HONEY_BOTTLE(genericBottle("minecraft:honey_bottle", "honey", "minecraft:block/honey_block_side", "potion")),
     POTION(genericBottle("minecraft:potion", "potion", "minecraft:block/water_flow", "potion")
-            .tint(1, "#194ABC").maxStackSize(1)),
+            .maxStackSize(1)),
     SPLASH_POTION(genericBottle("minecraft:splash_potion", "splash", "minecraft:block/water_flow", "splash")
-            .tint(1, "#194ABC").maxStackSize(1)),
+            .maxStackSize(1)),
     LINGERING_POTION(genericBottle("minecraft:lingering_potion", "lingering", "minecraft:block/water_flow", "lingering")
-            .tint(1, "#194ABC").maxStackSize(1)),
+            .maxStackSize(1)),
     XP_BOTTLE(new Definition("minecraft:experience_bottle").size(3/16f, 3/16f, 0.24f).scale(1.2f).flat(false)
             .model("place_mats:render/xp_bottle")),
     // Equipment

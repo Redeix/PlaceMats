@@ -3,6 +3,7 @@ package net.placemats.client.renderer.blockentity;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -36,6 +37,8 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MilkBucketItem;
+import net.minecraft.world.item.PotionItem;
+import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
@@ -582,11 +585,26 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
         return FluidStack.EMPTY;
     }
 
+    private static final int POTION_TINT_INDEX = 1;
+
+    private static int getPotionTintColor(ItemStack stack) {
+        int color = Minecraft.getInstance().getItemColors().getColor(stack, 0);
+        if (color == -1) {
+            color = PotionUtils.getColor(stack);
+        }
+        if ((color & 0xFF000000) == 0) {
+            color |= 0xFF000000;
+        }
+        return color;
+    }
+
     public static BakedModel getTransformedModel(BakedModel model, DefinitionManager.PlaceMatDefinition def, ItemStack stack) {
         boolean hasTint = def.tintColors() != null && !def.tintColors().isEmpty();
         boolean hasFluid = def.fluidTextureIndex() != null;
         boolean ignoreTints = def.ignoreItemTints();
-        if (!hasTint && !hasFluid && !ignoreTints) {
+        boolean hasPotionTint = !ignoreTints && stack.getItem() instanceof PotionItem
+                && (def.tintColors() == null || !def.tintColors().containsKey(POTION_TINT_INDEX));
+        if (!hasTint && !hasFluid && !ignoreTints && !hasPotionTint) {
             return model;
         }
 
@@ -618,7 +636,13 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
         final TextureAtlasSprite finalFluidSprite = fluidSprite;
         final int finalFluidTintColor = fluidTintColor;
         final String fluidTextureIndex = def.fluidTextureIndex();
-        final Map<Integer, Integer> tintColors = def.tintColors();
+        Map<Integer, Integer> resolvedTintColors = def.tintColors();
+        if (hasPotionTint) {
+            Map<Integer, Integer> mergedTintColors = resolvedTintColors != null ? new HashMap<>(resolvedTintColors) : new HashMap<>();
+            mergedTintColors.put(POTION_TINT_INDEX, getPotionTintColor(stack));
+            resolvedTintColors = mergedTintColors;
+        }
+        final Map<Integer, Integer> tintColors = resolvedTintColors;
         final boolean isFluidContainerEmpty = hasFluid && fluidStack.isEmpty();
         final boolean finalIgnoreTints = ignoreTints;
 
