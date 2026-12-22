@@ -1,13 +1,18 @@
 package net.placemats.compat.kjs;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec2;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -16,22 +21,24 @@ import dev.latvian.mods.kubejs.generator.DataJsonGenerator;
 import dev.latvian.mods.kubejs.typings.Info;
 
 import net.placemats.common.data.resource.DefinitionManager;
+import net.placemats.common.datagen.definitions.Condition;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
 
 @SuppressWarnings("unused")
 public class PlaceMatDefinitionBuilder {
     public final ResourceLocation id;
+    private final boolean isRoot;
     private String item;
-    private float itemWidth;
-    private float itemDepth;
+    private Float itemWidth;
+    private Float itemDepth;
     private ResourceLocation model;
     private ResourceLocation modelRotten;
     private Float itemScale;
-    private Boolean layFlat = true;
+    private Boolean layFlat;
     private Float itemHeight;
-    private boolean stackable = true;
-    private boolean allowsStackingOnTop = true;
+    private Boolean stackable;
+    private Boolean allowsStackingOnTop;
     private Integer maxStackSize;
     private Boolean ignoreItemTints;
     private String fluidTextureIndex;
@@ -44,9 +51,19 @@ public class PlaceMatDefinitionBuilder {
     private ResourceLocation simulatedBlock;
     private final JsonObject textures = new JsonObject();
     private final JsonObject texturesRotten = new JsonObject();
+    private final List<ConditionEntry> conditions = new ArrayList<>();
+
+    private record ConditionEntry(Condition condition, PlaceMatDefinitionBuilder builder) {}
 
     public PlaceMatDefinitionBuilder(ResourceLocation id) {
         this.id = id;
+        this.isRoot = true;
+        this.layFlat = true;
+    }
+
+    private PlaceMatDefinitionBuilder(ResourceLocation id, boolean isRoot) {
+        this.id = id;
+        this.isRoot = isRoot;
     }
 
     @Info("Sets the item for this definition.")
@@ -123,15 +140,32 @@ public class PlaceMatDefinitionBuilder {
         return this;
     }
 
+    @Info("Sets whether the item should default lay flat. (boolean)")
+    public PlaceMatDefinitionBuilder flat(boolean flat) {
+        return layFlat(flat);
+    }
+
     @Info("Sets the physical height of the item box. (float ratio of 16x16. 1px is 0.0625f)")
     public PlaceMatDefinitionBuilder height(float height) {
         this.itemHeight = height;
         return this;
     }
 
+    @Info("Sets whether this item can stack in a placed slot. (boolean)")
+    public PlaceMatDefinitionBuilder stackable(boolean stackable) {
+        this.stackable = stackable;
+        return this;
+    }
+
     @Info("Disables stacking for this item. (boolean)")
     public PlaceMatDefinitionBuilder disableStacking() {
         this.stackable = false;
+        return this;
+    }
+
+    @Info("Sets whether other items can be stacked on top of this item. (boolean)")
+    public PlaceMatDefinitionBuilder allowsStackingOnTop(boolean allowsStackingOnTop) {
+        this.allowsStackingOnTop = allowsStackingOnTop;
         return this;
     }
 
@@ -311,6 +345,180 @@ public class PlaceMatDefinitionBuilder {
         return this;
     }
 
+    @Info("Adds a conditional override using a Condition.")
+    public PlaceMatDefinitionBuilder condition(Condition condition, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        ResourceLocation childId = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "_cond_" + conditions.size());
+        PlaceMatDefinitionBuilder nested = new PlaceMatDefinitionBuilder(childId, false);
+        consumer.accept(nested);
+        this.conditions.add(new ConditionEntry(condition, nested));
+        return this;
+    }
+
+    @Info("Adds a negated conditional override using a Condition.")
+    public PlaceMatDefinitionBuilder notCondition(Condition condition, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return condition(condition.not(), consumer);
+    }
+
+    @Info("Adds a conditional override when stack size is at least count.")
+    public PlaceMatDefinitionBuilder stackSize(int count, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return condition(Condition.stackSize(count), consumer);
+    }
+
+    @Info("Adds a conditional override when stack size is at least percentage (0-1) of max stack.")
+    public PlaceMatDefinitionBuilder stackSize(float percentage, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return condition(Condition.stackSize(percentage), consumer);
+    }
+
+    @Info("Adds a conditional override when stack size is less than count.")
+    public PlaceMatDefinitionBuilder notStackSize(int count, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return notCondition(Condition.stackSize(count), consumer);
+    }
+
+    @Info("Adds a conditional override when stack size is less than percentage (0-1) of max stack.")
+    public PlaceMatDefinitionBuilder notStackSize(float percentage, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return notCondition(Condition.stackSize(percentage), consumer);
+    }
+
+    @Info("Adds a conditional override when the item is a fluid container.")
+    public PlaceMatDefinitionBuilder isFluidContainer(Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return condition(Condition.isFluidContainer(), consumer);
+    }
+
+    @Info("Adds a conditional override when the item is a fluid container (optionally requiring non-empty).")
+    public PlaceMatDefinitionBuilder isFluidContainer(boolean requireNotEmpty, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return condition(Condition.isFluidContainer(requireNotEmpty), consumer);
+    }
+
+    @Info("Adds a conditional override when the item is a fluid container.")
+    public PlaceMatDefinitionBuilder fluidContainer(Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return isFluidContainer(consumer);
+    }
+
+    @Info("Adds a conditional override when the item is a fluid container (optionally requiring non-empty).")
+    public PlaceMatDefinitionBuilder fluidContainer(boolean requireNotEmpty, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return isFluidContainer(requireNotEmpty, consumer);
+    }
+
+    @Info("Adds a conditional override when the item is not a fluid container.")
+    public PlaceMatDefinitionBuilder notFluidContainer(Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return notCondition(Condition.isFluidContainer(), consumer);
+    }
+
+    @Info("Adds a conditional override when the item is not a fluid container (or empty when requireNotEmpty is true).")
+    public PlaceMatDefinitionBuilder notFluidContainer(boolean requireNotEmpty, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return notCondition(Condition.isFluidContainer(requireNotEmpty), consumer);
+    }
+
+    @Info("Adds a conditional override when the item holds a non-empty fluid.")
+    public PlaceMatDefinitionBuilder hasFluid(Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return condition(Condition.hasFluid(), consumer);
+    }
+
+    @Info("Adds a conditional override when the item does not hold a fluid.")
+    public PlaceMatDefinitionBuilder notHasFluid(Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return notCondition(Condition.hasFluid(), consumer);
+    }
+
+    @Info("Adds a conditional override when the item holds a non-empty fluid.")
+    public PlaceMatDefinitionBuilder containsFluid(Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return condition(Condition.containsFluid(), consumer);
+    }
+
+    @Info("Adds a conditional override when the item does not hold a fluid.")
+    public PlaceMatDefinitionBuilder notContainsFluid(Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return notCondition(Condition.containsFluid(), consumer);
+    }
+
+    @Info("Adds a conditional override matching the placemat block ID or #tag.")
+    public PlaceMatDefinitionBuilder isPlacematBlock(String blockOrTag, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return condition(Condition.isPlacematBlock(blockOrTag), consumer);
+    }
+
+    @Info("Adds a conditional override matching the placemat block ResourceLocation.")
+    public PlaceMatDefinitionBuilder isPlacematBlock(ResourceLocation block, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return condition(Condition.isPlacematBlock(block), consumer);
+    }
+
+    @Info("Adds a conditional override matching a placemat block tag.")
+    public PlaceMatDefinitionBuilder isPlacematBlock(TagKey<Block> tag, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return condition(Condition.isPlacematBlock(tag), consumer);
+    }
+
+    @Info("Adds a conditional override when not on the matching placemat block ID or #tag.")
+    public PlaceMatDefinitionBuilder notPlacematBlock(String blockOrTag, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return notCondition(Condition.isPlacematBlock(blockOrTag), consumer);
+    }
+
+    @Info("Adds a conditional override when the item has TFC's rotten trait.")
+    public PlaceMatDefinitionBuilder isRotten(Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return condition(Condition.isRotten(), consumer);
+    }
+
+    @Info("Adds a conditional override when the item does not have TFC's rotten trait.")
+    public PlaceMatDefinitionBuilder notRotten(Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return notCondition(Condition.isRotten(), consumer);
+    }
+
+    @Info("Adds a conditional override when placed in a specific placement zone index.")
+    public PlaceMatDefinitionBuilder isPlacementRange(int rangeIndex, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return condition(Condition.isPlacementRange(rangeIndex), consumer);
+    }
+
+    @Info("Adds a conditional override when not placed in a specific placement zone index.")
+    public PlaceMatDefinitionBuilder notPlacementRange(int rangeIndex, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return notCondition(Condition.isPlacementRange(rangeIndex), consumer);
+    }
+
+    @Info("Adds a conditional override when the item has a specific TFC food trait.")
+    public PlaceMatDefinitionBuilder hasTrait(ResourceLocation trait, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return condition(Condition.hasTrait(trait), consumer);
+    }
+
+    @Info("Adds a conditional override when the item has a specific TFC food trait.")
+    public PlaceMatDefinitionBuilder hasTrait(String trait, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return condition(Condition.hasTrait(trait), consumer);
+    }
+
+    @Info("Adds a conditional override when the item does not have a specific TFC food trait.")
+    public PlaceMatDefinitionBuilder notTrait(ResourceLocation trait, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return notCondition(Condition.hasTrait(trait), consumer);
+    }
+
+    @Info("Adds a conditional override when the item does not have a specific TFC food trait.")
+    public PlaceMatDefinitionBuilder notTrait(String trait, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return notCondition(Condition.hasTrait(trait), consumer);
+    }
+
+    @Info("Adds a conditional override matching the placed item ID or #tag.")
+    public PlaceMatDefinitionBuilder isItem(String itemOrTag, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return condition(Condition.isItem(itemOrTag), consumer);
+    }
+
+    @Info("Adds a conditional override matching the placed item ResourceLocation.")
+    public PlaceMatDefinitionBuilder isItem(ResourceLocation item, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return condition(Condition.isItem(item), consumer);
+    }
+
+    @Info("Adds a conditional override matching a placed item tag.")
+    public PlaceMatDefinitionBuilder isItem(TagKey<Item> tag, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return condition(Condition.isItem(tag), consumer);
+    }
+
+    @Info("Adds a conditional override when not matching the placed item ID or #tag.")
+    public PlaceMatDefinitionBuilder notItem(String itemOrTag, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return notCondition(Condition.isItem(itemOrTag), consumer);
+    }
+
+    @Info("Adds a conditional override matching a property and value on the simulated BlockState.")
+    public PlaceMatDefinitionBuilder isBlockState(String property, String value, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return condition(Condition.isBlockState(property, value), consumer);
+    }
+
+    @Info("Adds a conditional override when a simulated BlockState property does not match value.")
+    public PlaceMatDefinitionBuilder notBlockState(String property, String value, Consumer<PlaceMatDefinitionBuilder> consumer) {
+        return notCondition(Condition.isBlockState(property, value), consumer);
+    }
+
     public void apply(java.util.Map<Item, DefinitionManager.PlaceMatDefinition> definitions,
             java.util.Map<net.minecraft.tags.TagKey<Item>, DefinitionManager.PlaceMatDefinition> tagDefinitions) {
         if (item == null)
@@ -321,12 +529,12 @@ public class PlaceMatDefinitionBuilder {
         if (textures.size() > 0) {
             def = new DefinitionManager.PlaceMatDefinition(def.size(), ResourceLocation.fromNamespaceAndPath("place_mats", "place_mat_item/" + id.getPath()), def.modelRotten(), def.scale(),
                     def.flat(), def.itemHeight(), def.stackable(), def.allowsStackingOnTop(), def.maxStackSize(), def.ignoreItemTints(), def.fluidTextureIndex(), def.tintColors(), pos, rot,
-                    def.simulateBlockState(), def.simulateLootTable(), def.simulateInteraction(), def.simulatedBlock(), java.util.List.of());
+                    def.simulateBlockState(), def.simulateLootTable(), def.simulateInteraction(), def.simulatedBlock(), def.conditions());
         }
         if (texturesRotten.size() > 0) {
             def = new DefinitionManager.PlaceMatDefinition(def.size(), def.model(), ResourceLocation.fromNamespaceAndPath("place_mats", "place_mat_item/" + id.getPath() + "_rotten"), def.scale(),
                     def.flat(), def.itemHeight(), def.stackable(), def.allowsStackingOnTop(), def.maxStackSize(), def.ignoreItemTints(), def.fluidTextureIndex(), def.tintColors(), pos, rot,
-                    def.simulateBlockState(), def.simulateLootTable(), def.simulateInteraction(), def.simulatedBlock(), java.util.List.of());
+                    def.simulateBlockState(), def.simulateLootTable(), def.simulateInteraction(), def.simulatedBlock(), def.conditions());
         }
 
         if (item.startsWith("#")) {
@@ -344,11 +552,60 @@ public class PlaceMatDefinitionBuilder {
     {
         boolean flat = !Boolean.FALSE.equals(layFlat);
         boolean ignoreTints = Boolean.TRUE.equals(ignoreItemTints);
+        float w = itemWidth != null ? itemWidth : 0f;
+        float d = itemDepth != null ? itemDepth : 0f;
+        boolean canStack = !Boolean.FALSE.equals(stackable);
+        boolean canStackOnTop = !Boolean.FALSE.equals(allowsStackingOnTop);
         return new DefinitionManager.PlaceMatDefinition(
-                new Vec2(itemWidth * (flat ? 0.75f : 1.0f), itemDepth * (flat ? 0.75f : 1.0f)),
+                new Vec2(w * (flat ? 0.75f : 1.0f), d * (flat ? 0.75f : 1.0f)),
                 model, modelRotten, itemScale != null ? itemScale : (flat ? 0.375f : 0.5f),
-                flat, itemHeight, stackable, allowsStackingOnTop, maxStackSize != null ? Math.max(1, maxStackSize) : 64, ignoreTints, fluidTextureIndex, tintColors.isEmpty() ? Map.of() : Map.copyOf(tintColors), pos, rot,
-                Boolean.TRUE.equals(simulateBlockState), Boolean.TRUE.equals(simulateLootTable), Boolean.TRUE.equals(simulateInteraction), simulatedBlock, java.util.List.of());
+                flat, itemHeight, canStack, canStackOnTop, maxStackSize != null ? Math.max(1, maxStackSize) : 64, ignoreTints, fluidTextureIndex, tintColors.isEmpty() ? Map.of() : Map.copyOf(tintColors), pos, rot,
+                Boolean.TRUE.equals(simulateBlockState), Boolean.TRUE.equals(simulateLootTable), Boolean.TRUE.equals(simulateInteraction), simulatedBlock, buildConditions());
+    }
+
+    private List<DefinitionManager.PlaceMatConditionDefinition> buildConditions() {
+        if (conditions.isEmpty()) {
+            return List.of();
+        }
+        List<DefinitionManager.PlaceMatConditionDefinition> built = new ArrayList<>(conditions.size());
+        for (ConditionEntry entry : conditions) {
+            built.add(entry.builder().toConditionDefinition(entry.condition()));
+        }
+        return List.copyOf(built);
+    }
+
+    private DefinitionManager.PlaceMatConditionDefinition toConditionDefinition(Condition condition) {
+        Vec2 size = null;
+        if (itemWidth != null && itemDepth != null) {
+            boolean flat = !Boolean.FALSE.equals(layFlat);
+            size = new Vec2(itemWidth * (flat ? 0.75f : 1.0f), itemDepth * (flat ? 0.75f : 1.0f));
+        }
+        ResourceLocation modelLoc = model;
+        if (textures.size() > 0) {
+            modelLoc = ResourceLocation.fromNamespaceAndPath("place_mats", "place_mat_item/" + id.getPath());
+        }
+        Integer clampedMaxStack = maxStackSize != null ? Math.max(1, maxStackSize) : null;
+        return new DefinitionManager.PlaceMatConditionDefinition(
+                condition,
+                size,
+                modelLoc,
+                itemScale,
+                layFlat,
+                itemHeight,
+                stackable,
+                allowsStackingOnTop,
+                clampedMaxStack,
+                ignoreItemTints,
+                fluidTextureIndex,
+                tintColors.isEmpty() ? null : Map.copyOf(tintColors),
+                pos,
+                rot,
+                simulateBlockState,
+                simulateLootTable,
+                simulateInteraction,
+                simulatedBlock,
+                buildConditions()
+        );
     }
 
     public void generateDataJsons(DataJsonGenerator generator) {
@@ -356,6 +613,11 @@ public class PlaceMatDefinitionBuilder {
     }
 
     public void generateAssetJsons(AssetJsonGenerator generator) {
+        generateModelJsons(generator);
+        generator.json(ResourceLocation.fromNamespaceAndPath("place_mats", "place_mat_definitions/" + id.getPath()), createJson());
+    }
+
+    private void generateModelJsons(AssetJsonGenerator generator) {
         if (textures.size() > 0) {
             JsonObject modelJson = new JsonObject();
             modelJson.addProperty("parent", model != null ? model.toString() : "minecraft:item/generated");
@@ -378,7 +640,9 @@ public class PlaceMatDefinitionBuilder {
             generator.json(ResourceLocation.fromNamespaceAndPath("place_mats", "models/place_mat_item/" + id.getPath() + "_rotten"), modelJson);
         }
 
-        generator.json(ResourceLocation.fromNamespaceAndPath("place_mats", "place_mat_definitions/" + id.getPath()), createJson());
+        for (ConditionEntry entry : conditions) {
+            entry.builder().generateModelJsons(generator);
+        }
     }
 
     private JsonObject createJson() {
@@ -390,7 +654,39 @@ public class PlaceMatDefinitionBuilder {
                 json.addProperty("item", item);
             }
         }
-        if (itemWidth != 0.25f || itemDepth != 0.25f || itemHeight != null) {
+        float w = itemWidth != null ? itemWidth : 0f;
+        float d = itemDepth != null ? itemDepth : 0f;
+        if (w != 0.25f || d != 0.25f || itemHeight != null) {
+            JsonArray arr = new JsonArray();
+            arr.add(w);
+            arr.add(d);
+            if (itemHeight != null) {
+                arr.add(itemHeight);
+            }
+            json.add("size", arr);
+        } else {
+            JsonArray arr = new JsonArray();
+            arr.add(w);
+            arr.add(d);
+            json.add("size", arr);
+        }
+
+        appendCommonJsonProperties(json);
+        return json;
+    }
+
+    private JsonArray serializeConditionsJson() {
+        JsonArray array = new JsonArray();
+        for (ConditionEntry entry : conditions) {
+            JsonObject condObj = entry.condition().toJson();
+            entry.builder().appendConditionJsonProperties(condObj);
+            array.add(condObj);
+        }
+        return array;
+    }
+
+    private void appendConditionJsonProperties(JsonObject json) {
+        if (itemWidth != null && itemDepth != null) {
             JsonArray arr = new JsonArray();
             arr.add(itemWidth);
             arr.add(itemDepth);
@@ -399,12 +695,17 @@ public class PlaceMatDefinitionBuilder {
             }
             json.add("size", arr);
         } else {
-            JsonArray arr = new JsonArray();
-            arr.add(itemWidth);
-            arr.add(itemDepth);
-            json.add("size", arr);
+            if (itemWidth != null)
+                json.addProperty("item_width", itemWidth);
+            if (itemDepth != null)
+                json.addProperty("item_depth", itemDepth);
+            if (itemHeight != null)
+                json.addProperty("item_height", itemHeight);
         }
+        appendCommonJsonProperties(json);
+    }
 
+    private void appendCommonJsonProperties(JsonObject json) {
         ResourceLocation modelLoc = model;
         if (textures.size() > 0) {
             modelLoc = ResourceLocation.fromNamespaceAndPath("place_mats", "place_mat_item/" + id.getPath());
@@ -423,10 +724,17 @@ public class PlaceMatDefinitionBuilder {
             json.addProperty("scale", itemScale);
         if (layFlat != null)
             json.addProperty("lay_flat", layFlat);
-        if (!stackable)
-            json.addProperty("stackable", false);
-        if (!allowsStackingOnTop)
-            json.addProperty("allows_stacking_on_top", false);
+        if (isRoot) {
+            if (Boolean.FALSE.equals(stackable))
+                json.addProperty("stackable", false);
+            if (Boolean.FALSE.equals(allowsStackingOnTop))
+                json.addProperty("allows_stacking_on_top", false);
+        } else {
+            if (stackable != null)
+                json.addProperty("stackable", stackable);
+            if (allowsStackingOnTop != null)
+                json.addProperty("allows_stacking_on_top", allowsStackingOnTop);
+        }
         if (maxStackSize != null)
             json.addProperty("max_stack_size", maxStackSize);
         if (pos != null) {
@@ -460,6 +768,7 @@ public class PlaceMatDefinitionBuilder {
             json.addProperty("simulate_interaction", simulateInteraction);
         if (simulatedBlock != null)
             json.addProperty("simulated_block", simulatedBlock.toString());
-        return json;
+        if (!conditions.isEmpty())
+            json.add("conditions", serializeConditionsJson());
     }
 }
