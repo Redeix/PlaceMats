@@ -73,6 +73,38 @@ jobs:
       - name: Build mod
         run: gradle build
 
+      - name: Collect Changelog and Update CHANGELOG.md
+        env:
+          MOD_VERSION: ${{ needs.check-version.outputs.version }}
+        run: |
+          : > release_notes.md
+          if [ -d "docs/changelogs" ]; then
+            while IFS= read -r file; do
+              cat "$file" >> release_notes.md
+              printf '\n' >> release_notes.md
+            done < <(find docs/changelogs -type f -name "${MOD_VERSION}.md" | sort)
+          fi
+
+          if [ -s release_notes.md ]; then
+            touch CHANGELOG.md
+            {
+              cat release_notes.md
+              if [ -s CHANGELOG.md ]; then
+                printf '\n'
+                cat CHANGELOG.md
+              fi
+            } > CHANGELOG.md.tmp
+            mv CHANGELOG.md.tmp CHANGELOG.md
+
+            if ! git diff --quiet CHANGELOG.md || [ -n "$(git status --porcelain CHANGELOG.md)" ]; then
+              git config user.name "github-actions[bot]"
+              git config user.email "github-actions[bot]@users.noreply.github.com"
+              git add CHANGELOG.md
+              git commit -m "chore: update CHANGELOG.md for v${MOD_VERSION} [skip ci]"
+              git push origin "HEAD:${GITHUB_REF_NAME}"
+            fi
+          fi
+
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v7
         with:
@@ -88,6 +120,7 @@ jobs:
           tag_name: v${{ needs.check-version.outputs.version }}
           name: PlaceMats ${{ needs.check-version.outputs.version }}
           prerelease: ${{ needs.check-version.outputs.version_type != 'release' }}
+          body_path: release_notes.md
           files: |
             build/libs/*.jar
             !build/libs/*-sources.jar
