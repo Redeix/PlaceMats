@@ -68,6 +68,10 @@ public interface IPlacementRangeProvider {
         return getPlacementDefinition().isRotateZones();
     }
 
+    default boolean isDynamicItemShape() {
+        return getPlacementDefinition().isDynamicItemShape();
+    }
+
     default float getScaleMultiplier() {
         return getPlacementDefinition().getScaleMultiplier();
     }
@@ -165,6 +169,15 @@ public interface IPlacementRangeProvider {
     default <T extends IPlacementRangeProvider> T disableZoneRotation() {
         getPlacementDefinition().setRotateZones(false);
         return (T) this;
+    }
+
+    default <T extends IPlacementRangeProvider> T dynamicItemShape(boolean dynamicItemShape) {
+        getPlacementDefinition().setDynamicItemShape(dynamicItemShape);
+        return (T) this;
+    }
+
+    default <T extends IPlacementRangeProvider> T dynamicItemShape() {
+        return dynamicItemShape(true);
     }
 
     default <T extends IPlacementRangeProvider> T scaleMultiplier(float scaleMultiplier) {

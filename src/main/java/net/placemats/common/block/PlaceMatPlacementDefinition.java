@@ -34,6 +34,7 @@ public class PlaceMatPlacementDefinition {
     private boolean disableLayFlat = false;
     private boolean disableCustomModels = false;
     private boolean rotateZones = true;
+    private boolean dynamicItemShape = false;
     private float scaleMultiplier = 1.0f;
     private float defaultYaw = 0;
     private float defaultPitch = 0;

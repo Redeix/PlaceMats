@@ -22,7 +22,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -91,23 +90,7 @@ public class InvisibleMatBlock extends PlaceMatBlock {
                 }
             }
 
-            var placedItems = pmbe.getPlacedItems();
-            if (placedItems.isEmpty()) {
-                return Shapes.empty();
-            }
-
-            VoxelShape combined = Shapes.empty();
-            Direction facing = state.hasProperty(PlaceMatCardinalBlock.FACING) ? state.getValue(PlaceMatCardinalBlock.FACING) : Direction.NORTH;
-            boolean rotate = !(state.getBlock() instanceof PlaceMatBlock pmb && !pmb.isRotateZones());
-
-            for (PlaceMatBlockEntity.PlacedItem item : placedItems) {
-                AABB box = item.getVisualBox();
-                if (rotate && facing != Direction.NORTH) {
-                    box = PlaceMatShapeHelper.rotateAABB(facing, box);
-                }
-                combined = Shapes.or(combined, Shapes.create(box));
-            }
-            return combined.isEmpty() ? Shapes.empty() : combined;
+            return combinePlacedItemShapes(state, pmbe, Shapes.empty(), true);
         }
         return Shapes.empty();
     }

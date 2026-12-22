@@ -39,6 +39,7 @@ public class PlaceMatBlockBuilder extends PlaceMatBlockBuilders {
     private boolean disableLayFlat = false;
     private boolean disableCustomModels = false;
     private boolean rotateZones = true;
+    private boolean dynamicItemShape = false;
     private float scaleMultiplier = 1.0f;
     private float defaultYaw = 0;
     private float defaultPitch = 0;
@@ -106,6 +107,18 @@ public class PlaceMatBlockBuilder extends PlaceMatBlockBuilders {
     @Info("Disables zone rotation with the block facing so zones stay fixed.")
     public PlaceMatBlockBuilder disableZoneRotation() {
         this.rotateZones = false;
+        return this;
+    }
+
+    @Info("Sets whether placed items dynamically expand this block's shape to match their bounding boxes. (boolean, default: false)")
+    public PlaceMatBlockBuilder dynamicItemShape(boolean dynamicItemShape) {
+        this.dynamicItemShape = dynamicItemShape;
+        return this;
+    }
+
+    @Info("Enables dynamic item bounding box shapes for this block.")
+    public PlaceMatBlockBuilder dynamicItemShape() {
+        this.dynamicItemShape = true;
         return this;
     }
 
@@ -438,6 +451,7 @@ public class PlaceMatBlockBuilder extends PlaceMatBlockBuilders {
             block.disableCustomModels();
         }
         block.rotateZones(rotateZones);
+        block.dynamicItemShape(dynamicItemShape);
         block.scaleMultiplier(scaleMultiplier);
         block.defaultRotation(defaultYaw, defaultPitch, defaultRoll);
         block.defaultElevation(defaultElevation);
@@ -667,10 +681,23 @@ public class PlaceMatBlockBuilder extends PlaceMatBlockBuilders {
         }
 
         public boolean chair = false;
+        public boolean dynamicItemShape = false;
 
         @Info("Marks this placement range as a chair zone.")
         public PlacementRangeBuilder chair() {
             this.chair = true;
+            return this;
+        }
+
+        @Info("Sets whether placed items in this zone dynamically expand the block's shape. (boolean, default: false)")
+        public PlacementRangeBuilder dynamicItemShape(boolean dynamicItemShape) {
+            this.dynamicItemShape = dynamicItemShape;
+            return this;
+        }
+
+        @Info("Enables dynamic item bounding box shapes for this zone.")
+        public PlacementRangeBuilder dynamicItemShape() {
+            this.dynamicItemShape = true;
             return this;
         }
 
@@ -698,7 +725,8 @@ public class PlaceMatBlockBuilder extends PlaceMatBlockBuilders {
                     defaultPitch,
                     defaultRoll,
                     defaultElevation,
-                    chair);
+                    chair,
+                    dynamicItemShape);
         }
     }
 }

@@ -44,6 +44,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import lombok.Getter;
@@ -430,7 +431,46 @@ public class PlaceMatBlock extends Block implements EntityBlock, IPlacementRange
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return getShape(state);
+        VoxelShape baseShape = getShape(state);
+        if (level.getBlockEntity(pos) instanceof PlaceMatBlockEntity pmbe) {
+            return combinePlacedItemShapes(state, pmbe, baseShape, isDynamicItemShape());
+        }
+        return baseShape;
+    }
+
+    /**
+     * Combines the block's base shape with the bounding boxes of placed items when dynamic item shapes are enabled
+     * on the block or on an item's placement zone.
+     * @param state Current block state.
+     * @param pmbe Place mat block entity.
+     * @param baseShape Base voxel shape to extend.
+     * @param includeAllItems True to include all placed items regardless of zone setting.
+     * @return Combined voxel shape.
+     */
+    protected VoxelShape combinePlacedItemShapes(BlockState state, PlaceMatBlockEntity pmbe, VoxelShape baseShape, boolean includeAllItems) {
+        var placedItems = pmbe.getPlacedItems();
+        if (placedItems.isEmpty()) {
+            return baseShape;
+        }
+
+        VoxelShape combined = baseShape;
+        Direction facing = state.hasProperty(PlaceMatCardinalBlock.FACING) ? state.getValue(PlaceMatCardinalBlock.FACING) : Direction.NORTH;
+        boolean rotate = isRotateZones();
+
+        for (PlaceMatBlockEntity.PlacedItem item : placedItems) {
+            if (!includeAllItems) {
+                PlacementRange range = pmbe.getRangeForItem(item);
+                if (range == null || !range.dynamicItemShape()) {
+                    continue;
+                }
+            }
+            AABB box = item.getVisualBox();
+            if (rotate && facing != Direction.NORTH) {
+                box = PlaceMatShapeHelper.rotateAABB(facing, box);
+            }
+            combined = Shapes.or(combined, Shapes.create(box));
+        }
+        return combined;
     }
 
     @Override

@@ -171,6 +171,7 @@ public final class PlaceMatBlocks {
             block.disableZoneRotation();
             block.boundingBox(Block.box(0, 0, 0, 16, 8, 16));
             block.collisionShape(Block.box(0, 7, 0, 16, 8, 16));
+            block.dynamicItemShape();
             block.addRange(basicPlacementRange(Block.box(0, 8, 0, 16, 16, 16), 16 / 16F));
             block.dynamicBlock(2,
                 Map.of(
@@ -209,6 +210,7 @@ public final class PlaceMatBlocks {
                 block.disableZoneRotation();
                 block.boundingBox(Block.box(0, 0, 0, 16, 8, 16));
                 block.collisionShape(Block.box(0, 7, 0, 16, 8, 16));
+                block.dynamicItemShape();
                 block.addRange(basicPlacementRange(Block.box(0, 8, 0, 16, 16, 16), 16 / 16F));
                 block.dynamicBlock(3,
                         Map.of(
@@ -248,6 +250,7 @@ public final class PlaceMatBlocks {
                 block.disableZoneRotation();
                 block.boundingBox(Block.box(0, 0, 0, 16, 8, 16));
                 block.collisionShape(Block.box(0, 6, 0, 16, 8, 16));
+                block.dynamicItemShape();
                 block.addRange(basicPlacementRange(Block.box(0, 8, 0, 16, 16, 16), 16 / 16F));
                 block.dynamicBlock(2,
                         Map.of(
@@ -286,6 +289,7 @@ public final class PlaceMatBlocks {
                 block.disableZoneRotation();
                 block.boundingBox(Block.box(0, 0, 0, 16, 8, 16));
                 block.collisionShape(Block.box(0, 5, 0, 16, 8, 16));
+                block.dynamicItemShape();
                 block.addRange(basicPlacementRange(Block.box(0, 8, 0, 16, 16, 16), 16 / 16F));
                 block.dynamicBlock(3,
                         Map.of(
@@ -318,6 +322,7 @@ public final class PlaceMatBlocks {
                 block.disableZoneRotation();
                 block.boundingBox(Block.box(0, 0, 0, 16, 16, 16));
                 block.collisionShape(Shapes.empty());
+                block.dynamicItemShape();
                 block.addRange(basicPlacementRange(Block.box(0, 0, 0, 16, 16, 16), 16 / 16F));
             })
             .blockstate((ctx, prov) -> prov.simpleBlock(ctx.getEntry(), prov.models().getBuilder(ctx.getName())))
