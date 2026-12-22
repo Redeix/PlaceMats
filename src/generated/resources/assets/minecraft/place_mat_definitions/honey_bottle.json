@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:honey_bottle",
+  "lay_flat": false,
+  "model": "place_mats:render/bottles/honeypotion_bottle",
+  "scale": 1.2,
+  "size": [
+    0.1875,
+    0.1875,
+    0.24
+  ]
+}

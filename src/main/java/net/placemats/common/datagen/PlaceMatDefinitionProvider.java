@@ -35,7 +35,7 @@ public class PlaceMatDefinitionProvider implements DataProvider {
     // Enum registries.
     public PlaceMatDefinitionProvider addAll() {
         add(TFCDefinitions.allDefinitions());
-        add(MinecraftDefinitions.values());
+        add(MinecraftDefinitions.allDefinitions());
         add(FirmalifeDefinitions.allDefinitions());
         return this;
     }

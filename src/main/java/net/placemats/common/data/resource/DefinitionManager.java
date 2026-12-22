@@ -13,7 +13,9 @@ import java.util.function.Consumer;
 
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.MilkBucketItem;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.fml.util.thread.EffectiveSide;
 import net.minecraftforge.server.ServerLifecycleHooks;
@@ -147,6 +149,7 @@ public class DefinitionManager extends SimpleJsonResourceReloadListener {
 
     public static void registerModels(ResourceManager resourceManager, Consumer<ResourceLocation> consumer) {
         postKjsEvent();
+        consumer.accept(PlaceMatDefinition.DEFAULT_BUCKET_MODEL);
         getDefinitionsMapInternal().values().forEach(def -> collectDefinitionModels(def, consumer));
         getTagDefinitionsMapInternal().values().forEach(def -> collectDefinitionModels(def, consumer));
 
@@ -621,7 +624,33 @@ public class DefinitionManager extends SimpleJsonResourceReloadListener {
             this(size, model, modelRotten, scale, flat, itemHeight, stackable, allowsStackingOnTop, 64, false, fluidTextureIndex, tintColors, pos, rot, false, false, false, null, conditions);
         }
 
+        private static final ResourceLocation DEFAULT_BUCKET_MODEL = ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID, "render/minecraft/iron_bucket");
+        private static final PlaceMatDefinition DEFAULT_BUCKET = new PlaceMatDefinition(
+                new Vec2(5 / 16f, 5 / 16f),
+                DEFAULT_BUCKET_MODEL,
+                null,
+                1f,
+                false,
+                6 / 16f,
+                true,
+                true,
+                1,
+                false,
+                "1",
+                Map.of(),
+                new Vector3f(0, -0.26f, 0.075f),
+                null,
+                false,
+                false,
+                false,
+                null,
+                List.of()
+        );
+
         public static PlaceMatDefinition DEFAULT(Item item) {
+            if (item instanceof BucketItem || item instanceof MilkBucketItem) {
+                return DEFAULT_BUCKET;
+            }
             boolean isBlock = item instanceof BlockItem;
             // Generic render food as items.
             boolean isFood = item.isEdible();

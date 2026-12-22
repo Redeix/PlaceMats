@@ -1,0 +1,15 @@
+{
+  "item": "minecraft:splash_potion",
+  "lay_flat": false,
+  "max_stack_size": 1,
+  "model": "place_mats:render/bottles/splashsplash_bottle",
+  "scale": 1.2,
+  "size": [
+    0.1875,
+    0.1875,
+    0.24
+  ],
+  "tint_colors": {
+    "1": -15119684
+  }
+}

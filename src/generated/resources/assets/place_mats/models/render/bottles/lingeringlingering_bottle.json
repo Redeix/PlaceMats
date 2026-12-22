@@ -1,0 +1,7 @@
+{
+  "parent": "place_mats:render/lingering_bottle",
+  "textures": {
+    "0": "place_mats:item/render/bottles/glass_bottle_w_cork",
+    "1": "minecraft:block/water_flow"
+  }
+}

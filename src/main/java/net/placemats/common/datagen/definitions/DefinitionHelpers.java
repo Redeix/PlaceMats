@@ -162,6 +162,29 @@ public class DefinitionHelpers {
     }
 
     /**
+     * Generates a Bottle Definition.
+     * <li>Size: 3/16f x 3/16f x 0.24f
+     * <li>Scale: 1.2f
+     * <li>Flat: false
+     * @param id The item id string (ex. "minecraft:honey_bottle")
+     * @param name The definition name used for the generated model (ex. "honey")
+     * @param fillTexture Fill texture resourceLocation (ex. "minecraft:block/honey_block_side")
+     * @param type Bottle shape type (ex. "potion", "splash", "lingering")
+     * @return A pre-configured Definition object.
+     */
+    public static Definition genericBottle(String id, String name, String fillTexture, String type) {
+        String modelPath = "place_mats:render/bottles/" + name + type + "_bottle";
+        return new Definition(id)
+                .size(3/16f, 3/16f, 0.24f)
+                .scale(1.2f)
+                .flat(false)
+                .model(Definition.parentModel(modelPath, "place_mats:render/" + type + "_bottle",
+                        new String[]{"0", "place_mats:item/render/bottles/glass_bottle_w_cork"},
+                        new String[]{"1", fillTexture}
+                ));
+    }
+
+    /**
      * Generates a Bucket Definition.
      * <li>Size: 5/16f x 5/16f x 6/16f
      * <li>Scale: 1f
@@ -178,7 +201,7 @@ public class DefinitionHelpers {
         return new Definition(id)
             .size(5/16f, 5/16f, 6/16f)
             .pos(0, -0.26f, 0.075f)
-            .scale(1.2f)
+            .scale(1f)
             .flat(false)
             .maxStackSize(1)
             .fluidTextureIndex(1)
