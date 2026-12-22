@@ -1,0 +1,95 @@
+name: Build and Release on Version Change
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'gradle.properties'
+
+permissions:
+  contents: write
+
+jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.check.outputs.changed }}
+      version: ${{ steps.check.outputs.version }}
+      version_type: ${{ steps.check.outputs.version_type }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Compare mod_version
+        id: check
+        run: |
+          get_prop() {
+            grep -E "^$1[[:space:]]*=" "$2" | cut -d'=' -f2- | xargs
+          }
+
+          NEW_VER=$(get_prop "mod_version" "gradle.properties")
+          NEW_TYPE=$(get_prop "mod_version_type" "gradle.properties")
+
+          if git rev-parse HEAD~1 >/dev/null 2>&1; then
+            git show HEAD~1:gradle.properties > prev_gradle.properties 2>/dev/null || touch prev_gradle.properties
+            OLD_VER=$(get_prop "mod_version" "prev_gradle.properties")
+          else
+            OLD_VER=""
+          fi
+
+          echo "Old version: '$OLD_VER'"
+          echo "New version: '$NEW_VER'"
+
+          if [ -n "$NEW_VER" ] && [ "$NEW_VER" != "$OLD_VER" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "version=$NEW_VER" >> "$GITHUB_OUTPUT"
+            echo "version_type=$NEW_TYPE" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: check-version
+    if: needs.check-version.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build mod
+        run: ./gradlew build
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: PlaceMats-${{ needs.check-version.outputs.version }}
+          path: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
+            !build/libs/*-dev.jar
+
+      - name: Create GitHub Release
+        uses: softprops/action-github-release@v2
+        with:
+          tag_name: v${{ needs.check-version.outputs.version }}
+          name: PlaceMats ${{ needs.check-version.outputs.version }}
+          prerelease: ${{ needs.check-version.outputs.version_type != 'release' }}
+          files: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
+            !build/libs/*-dev.jar
