@@ -650,6 +650,12 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
             }
 
             @Override
+            public @NotNull BakedModel applyTransform(@NotNull ItemDisplayContext cameraTransformType, @NotNull PoseStack poseStack, boolean applyLeftHandTransform) {
+                super.applyTransform(cameraTransformType, poseStack, applyLeftHandTransform);
+                return this;
+            }
+
+            @Override
             public @NotNull List<BakedModel> getRenderPasses(@NotNull ItemStack itemStack, boolean fabulous) {
                 List<BakedModel> originalPasses = this.originalModel.getRenderPasses(itemStack, fabulous);
                 if (originalPasses.isEmpty()) {

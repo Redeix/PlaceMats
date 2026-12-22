@@ -151,9 +151,10 @@ public class DefinitionHelpers {
         String texturePath = "place_mats:item/render/bottles/" + type + "_glass_bottle";
         return new Definition(id)
                 .size(3/16f, 3/16f, 0.24f)
-                .scale(1f)
+                .scale(1.2f)
                 .flat(false)
                 .maxStackSize(1)
+                .fluidTextureIndex(1)
                 .model(Definition.parentModel(modelPath, "place_mats:render/bottle_parent",
                     new String[]{"0", texturePath},
                     new String[]{"1", "place_mats:item/render/empty"}
