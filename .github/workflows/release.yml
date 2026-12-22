@@ -84,7 +84,7 @@ jobs:
             !build/libs/*-dev.jar
 
       - name: Create GitHub Release
-        uses: softprops/action-github-release@v2
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ needs.check-version.outputs.version }}
           name: PlaceMats ${{ needs.check-version.outputs.version }}
