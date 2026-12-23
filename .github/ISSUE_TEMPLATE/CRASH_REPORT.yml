@@ -15,7 +15,7 @@ body:
           required: true
 
   - type: checkboxes
-    id: exists
+    id: ai
     attributes:
       label: "Was an LLM/AI used to make this report?"
       description: "LLM/AI generated reports will be closed without review."
