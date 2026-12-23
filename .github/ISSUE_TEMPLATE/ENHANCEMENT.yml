@@ -1,0 +1,43 @@
+name: "[💎]: Enhancement"
+description: "Provide details for a gameplay enhancement or improvement."
+title: "[💎]: "
+labels: [ "Status: Backlog" ]
+type: "Enhancement"
+
+body:
+  - type: checkboxes
+    id: exists
+    attributes:
+      label: "Was this enhancement suggested before?"
+      description: "Please search OPEN/CLOSED issues before submitting, as the enhancement may have already been reported/addressed."
+      options:
+        - label: "No, it was not."
+          required: true
+
+  - type: checkboxes
+    id: exists
+    attributes:
+      label: "Was an LLM/AI used to make this report?"
+      description: "LLM/AI generated reports will be closed without review."
+      options:
+        - label: "No, it was not."
+          required: true
+
+  - type: textarea
+    id: feature
+    validations:
+      required: true
+    attributes:
+      label: What would you like to be added/ changed?
+      description: Enhancement requests should focus on gameplay improvements or additions that can be achieved without completely rewriting the mod. Ex. Allowing certain interactions with blocks to do x.
+
+  - type: textarea
+    id: rationale
+    validations:
+      required: true
+    attributes:
+      label: Why is this needed?
+
+  - type: markdown
+    attributes:
+      value: "Thanks for taking the time to fill out this enhancement request."

@@ -1,0 +1,36 @@
+name: "[🤝]: Compatibility"
+description: "Request compatibility features or report incompatibility with other mods."
+title: "[🤝]: "
+labels: [ "Status: Backlog" ]
+type: "Compatibility"
+
+body:
+  - type: checkboxes
+    id: exists
+    attributes:
+      label: "Was this feature suggested before?"
+      description: "Please search OPEN/CLOSED issues before submitting, as the feature may have already been reported/addressed."
+      options:
+        - label: "No, it was not."
+          required: true
+
+  - type: checkboxes
+    id: exists
+    attributes:
+      label: "Was an LLM/AI used to make this report?"
+      description: "LLM/AI generated reports will be closed without review."
+      options:
+        - label: "No, it was not."
+          required: true
+
+  - type: textarea
+    id: feature
+    validations:
+      required: true
+    attributes:
+      label: What would you like to be worked on?
+      description: "Compatibility requests should focus on gameplay factors. You are free to suggest custom placed models be made for other mods but they will only be worked on depending on my own priority. If you would like to work on this yourself, please let me know!"
+
+  - type: markdown
+    attributes:
+      value: "Thanks for taking the time to fill out this feature request."

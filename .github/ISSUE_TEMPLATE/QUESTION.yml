@@ -1,0 +1,36 @@
+name: "[❓]: Ask a Question"
+description: "Ask a question regarding this project."
+title: "[❓]: "
+labels: [ "Status: Backlog" ]
+type: "Question"
+
+body:
+  - type: checkboxes
+    id: exists
+    attributes:
+      label: "Was this question asked before?"
+      description: "Please search OPEN/CLOSED issues before submitting, as the issue may have already been reported/addressed."
+      options:
+        - label: "No, it was not."
+          required: true
+
+  - type: markdown
+    attributes:
+      label: "FAQ:"
+      value: |
+        - "Will x mod compatibility be added?" Feel free to make a compatibility request. Mod compatibility will only be worked on depending on my own priority. If you would like to work on this yourself, please let me know!
+        - "Will this mod be backported?" I have no plans currently to backport this mod.
+        - "Will this mod be forward ported?" I have plans to eventually release this mod on major versions past 1.20.1 but fleshing out features is my current focus first.
+
+  - type: textarea
+    id: question
+    validations:
+      required: true
+    attributes:
+      label: Your Question
+      description: Feel free to ask any question regarding this project here.
+      placeholder: "Example: How can I...?"
+
+  - type: markdown
+    attributes:
+      value: "Thank you for taking the time to ask us a question."
