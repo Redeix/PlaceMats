@@ -11,13 +11,15 @@
 
 **Placemats** brings storage to life! Now you are able to freely place items anywhere on customizable shelves with in-depth interaction and event handling. Placemat furniture adds placement zones, which allow placement of items with player controlled transformations like rotation, location, and elevation. Placed item models are incredibly dynamic and can be fully customized with resource packs and data packs. All furniture can be placed inside the **Cabinetmaker's Table** to retexture individual parts with any texture in the game. Parts can even be recolored!
 
+Placemats has been developed without any AI generated assets or code.
+
 ---
 
 <br/>
 <div align="center">
     <img src="https://github.com/Redeix/PlaceMats/blob/master/.github/assets/placemats_dynamic_placement_banner_1080x96p.png?raw=true" alt="Dynamic Placement" height="108"/>
     <img src="https://github.com/Redeix/PlaceMats/blob/master/.github/gallery/interactions.gif?raw=true" alt="Dynamic Placement" height="454"/><br>
-  <sub><em>Example gif showing placement and consumption of cake and water bottles in <a href="https://www.curseforge.com/minecraft/modpacks/terrafirmagreg-modern">TerraFirmaGreg</a>.</em></sub>
+  <sub><em>Example GIF showing placement and consumption of cake and water bottles in <a href="https://www.curseforge.com/minecraft/modpacks/terrafirmagreg-modern">TerraFirmaGreg</a>.</em></sub>
 </div>
 <br/>
 
@@ -31,7 +33,7 @@ Placed items can be picked back up or even interacted with in certain cases. For
 <div align="center">
     <h2>Automation</h2>
     <img src="https://github.com/Redeix/PlaceMats/blob/master/.github/gallery/automation.gif?raw=true" alt="Automation" height="454"/><br>
-  <sub><em>Example gif showing automatic placement of items using a hopper in <a href="https://www.curseforge.com/minecraft/modpacks/terrafirmagreg-modern">TerraFirmaGreg</a>.</em></sub>
+  <sub><em>Example GIF showing automatic placement of items using a hopper in <a href="https://www.curseforge.com/minecraft/modpacks/terrafirmagreg-modern">TerraFirmaGreg</a>.</em></sub>
 </div>
 <br/>
 
@@ -43,7 +45,7 @@ Placemat furniture supports automatic placement and extraction of items using lo
 <div align="center">
     <img src="https://github.com/Redeix/PlaceMats/blob/master/.github/assets/placemats_customizable_banner_1080x96p.png?raw=true" alt="Customizable" height="108"/>
     <img src="https://github.com/Redeix/PlaceMats/blob/master/.github/gallery/customization.gif?raw=true" alt="Customizable" height="454"/><br>
-  <sub><em>Example gif showing editing a table in a cabinetmaker's table using textures from random blocks and tinting individual sections.</em></sub>
+  <sub><em>Example GIF showing editing a table in a cabinetmaker's table using textures from random blocks and tinting individual sections.</em></sub>
 </div>
 <br/>
 
