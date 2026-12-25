@@ -83,6 +83,21 @@ Although technically not required, the following mods are highly recommended for
 
 If you would like to suggest additional mod compatibility, or report issues with mod compatibility, please open an issue on [GitHub](https://github.com/Redeix/PlaceMats/issues).
 
+<br/>
+<div align="center">
+    <h3>Future Plans</h3>
+</div>
+<br/>
+
+Currently, my goals are the following:
+
+- Add compatibility for most mods in the TerraFirmaGreg modpack and other popular mods in the form of placed item models or other.
+- Forward port Placemats to more modern and established versions of Minecraft.
+- Add many more furniture options including cloches, chairs, benches, couches, peg boards, cabinets, display cases, and more.
+- Add the ability for Placemats to be converted to shop stands with currency exchanges.
+- Add wardrobes and vending machines.
+- Much, much, more! ^. .^₎
+
 ---
 
 <br/>
@@ -92,6 +107,8 @@ If you would like to suggest additional mod compatibility, or report issues with
 <br/>
 
 Placemats had been developed with extensibility in mind, allowing for easy integration with other mods. I welcome any addon mods for expanding on the furniture system! I only ask that Placemats be included as a dependency and that this mod not be forked and ported to more modern versions as I am planning on eventually releasing official updates to more Minecraft versions. I also recommend that if you have made custom placed model definitions or furniture you can directly submit them to Placemats. I will gladly accept help in developing models so long as they match Minecraft's general [art style](https://blockbench.net/wiki/guides/minecraft-style-guide/).
+
+If you are a developer interested in working on Placemats please check out out [Contributing Guide](https://github.com/Redeix/PlaceMats/blob/master/.github/CONTRIBUTING.md). Feel free to join our organizations [Discord](https://discord.gg/AEaCzCTUwQ) and ping me (Redeix) with serious questions ദ്ദി˙∇˙)ว
 
 Guides useful for modpack, mod, and datapack developers:
 
