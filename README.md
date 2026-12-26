@@ -1,17 +1,17 @@
 
 <br/>
 <div align="center">
-    <img src="https://github.com/Redeix/PlaceMats/blob/master/.github/assets/placemats_text_2048x464p.png?raw=true" alt="Placemats" height="232"/>
+    <img src="https://github.com/Redeix/PlaceMats/blob/master/.github/assets/placemats_text_2048x464p.png?raw=true" alt="PlaceMats" height="232"/>
 </div>
 <br/>
 
-> **📢 NOTE**: Placemats is currently in early development! Features are prioritized for use in the [TerraFirmaGreg](https://www.curseforge.com/minecraft/modpacks/terrafirmagreg-modern) modpack. Much more content is planned for future versions.
+> **📢 NOTE**: PlaceMats is currently in early development! Features are prioritized for use in the [TerraFirmaGreg](https://www.curseforge.com/minecraft/modpacks/terrafirmagreg-modern) modpack. Much more content is planned for future versions.
 
 ---
 
-**Placemats** brings storage to life! Now you are able to freely place items anywhere on customizable shelves with in-depth interaction and event handling. Placemat furniture adds placement zones, which allow placement of items with player controlled transformations like rotation, location, and elevation. Placed item models are incredibly dynamic and can be fully customized with resource packs and data packs. All furniture can be placed inside the **Cabinetmaker's Table** to retexture individual parts with any texture in the game. Parts can even be recolored!
+**PlaceMats** brings storage to life! Now you are able to freely place items anywhere on customizable shelves with in-depth interaction and event handling. Placemat furniture adds placement zones, which allow placement of items with player controlled transformations like rotation, location, and elevation. Placed item models are incredibly dynamic and can be fully customized with resource packs and data packs. All furniture can be placed inside the **Cabinetmaker's Table** to retexture individual parts with any texture in the game. Parts can even be recolored!
 
-Placemats has been developed without any AI generated assets or code.
+PlaceMats has been developed without any AI generated assets or code.
 
 ---
 
@@ -51,11 +51,11 @@ Placemat furniture supports automatic placement and extraction of items using lo
 
 The **Cabinetmaker's Table** is your one-stop shop for customizing furniture. You can edit the textures of individual parts of furniture by dragging any block or item into key slots. A drop-down will be shown listing all the available textures to choose from. From there you can open up the coloring tab to re-tint individual keys in full color spectrum, including opacity and emissivity controls!
 
-Placemats even supports most Connected Texture formats for the first key slot, including Create, Gregtech, Ad Astra, and more CTM textures!
+PlaceMats even supports most Connected Texture formats for the first key slot, including Create, Gregtech, Ad Astra, and more CTM textures!
 
 **Notes**:
-- Tinting textures adds the color value to the existing texture, so to achieve pure colors you may want to use textures that are mostly black and white. Placemats adds extra texture swatch bundles to choose from textures designed to be retinted!
-- If you prefer that the Cabinetmaker's Table actually consumes materials for texture keys you can enable the option in Placemats server configs.
+- Tinting textures adds the color value to the existing texture, so to achieve pure colors you may want to use textures that are mostly black and white. PlaceMats adds extra texture swatch bundles to choose from textures designed to be retinted!
+- If you prefer that the Cabinetmaker's Table actually consumes materials for texture keys you can enable the option in PlaceMats server configs.
 
 ---
 
@@ -69,17 +69,17 @@ Placemats even supports most Connected Texture formats for the first key slot, i
 
 Although technically not required, the following mods are highly recommended for their important integrations:
 
-- **[EMI](https://www.curseforge.com/minecraft/mc-mods/emi)**: Includes custom recipe displays explaining Cabinetmaker's Table mechanics and shows any recipes using Placemats interactions system.
+- **[EMI](https://www.curseforge.com/minecraft/mc-mods/emi)**: Includes custom recipe displays explaining Cabinetmaker's Table mechanics and shows any recipes using PlaceMats interactions system.
 - **[Jade](https://www.curseforge.com/minecraft/mc-mods/jade)**: Showcases custom hover information when looking at placed items on furniture.
-- **[KubeJS](https://www.curseforge.com/minecraft/mc-mods/kubejs)**: For modpack developers. Placemats includes deep integration with KubeJS for creating custom furniture blocks, declaring placed item model definitions, writing interaction recipes, and reading interaction events.
+- **[KubeJS](https://www.curseforge.com/minecraft/mc-mods/kubejs)**: For modpack developers. PlaceMats includes deep integration with KubeJS for creating custom furniture blocks, declaring placed item model definitions, writing interaction recipes, and reading interaction events.
 
 | Mod | Compatibility Description | Custom Model Progress |
 | -------- | -------- | -------- |
 | Minecraft  | Well... y'know  | ██░░░░░░░░ Low   |
 | [TerraFirmaCraft](https://www.curseforge.com/minecraft/mc-mods/terrafirmacraft)  | Custom models. Special model states for rotten food. Recipe support for food items. Size & Weight restrictions for furniture and zones.  | ██████░░░░ Medium  |
-| [FirmaLife](https://www.curseforge.com/minecraft/mc-mods/firmalife)  | Custom models. Placemats provide cellar buffs to placed food items. Placemats allow for aging and slicing cheese.  | ██████░░░░ Medium  |
-| [TaCZ](https://www.curseforge.com/minecraft/mc-mods/timeless-and-classics-zero)  | Support for TaCZ special action keybind for placing items on Placemats.  | NA  |
-| Shaders  | Placemats has been insured to function and render properly with most shaders.  | NA  |
+| [FirmaLife](https://www.curseforge.com/minecraft/mc-mods/firmalife)  | Custom models. PlaceMats provide cellar buffs to placed food items. PlaceMats allow for aging and slicing cheese.  | ██████░░░░ Medium  |
+| [TaCZ](https://www.curseforge.com/minecraft/mc-mods/timeless-and-classics-zero)  | Support for TaCZ special action keybind for placing items on PlaceMats.  | NA  |
+| Shaders  | PlaceMats has been insured to function and render properly with most shaders.  | NA  |
 
 If you would like to suggest additional mod compatibility, or report issues with mod compatibility, please open an issue on [GitHub](https://github.com/Redeix/PlaceMats/issues).
 
@@ -91,9 +91,9 @@ If you would like to suggest additional mod compatibility, or report issues with
 Currently, my goals are the following:
 
 - Add compatibility for most mods in the TerraFirmaGreg modpack and other popular mods in the form of placed item models or other.
-- Forward port Placemats to more modern and established versions of Minecraft.
+- Forward port PlaceMats to more modern and established versions of Minecraft.
 - Add many more furniture options including cloches, chairs, benches, couches, peg boards, cabinets, display cases, and more.
-- Add the ability for Placemats to be converted to shop stands with currency exchanges.
+- Add the ability for PlaceMats to be converted to shop stands with currency exchanges.
 - Add wardrobes and vending machines.
 - Much, much, more! ^. .^₎
 
@@ -104,9 +104,9 @@ Currently, my goals are the following:
     <img src="https://github.com/Redeix/PlaceMats/blob/master/.github/assets/placemats_developer_info_banner_1080x96p.png?raw=true" alt="Developer Info" height="108"/>
 </div>
 
-Placemats had been developed with extensibility in mind, allowing for easy integration with other mods. I welcome any addon mods for expanding on the furniture system! I only ask that Placemats be included as a dependency and that this mod not be forked and ported to more modern versions as I am planning on eventually releasing official updates to more Minecraft versions. I also recommend that if you have made custom placed model definitions or furniture you can directly submit them to Placemats. I will gladly accept help in developing models so long as they match Minecraft's general [art style](https://blockbench.net/wiki/guides/minecraft-style-guide/).
+PlaceMats had been developed with extensibility in mind, allowing for easy integration with other mods. I welcome any addon mods for expanding on the furniture system! I only ask that PlaceMats be included as a dependency and that this mod not be forked and ported to more modern versions as I am planning on eventually releasing official updates to more Minecraft versions. I also recommend that if you have made custom placed model definitions or furniture you can directly submit them to PlaceMats. I will gladly accept help in developing models so long as they match Minecraft's general [art style](https://blockbench.net/wiki/guides/minecraft-style-guide/).
 
-If you are a developer interested in working on Placemats please check out [Contributing Guide](https://github.com/Redeix/PlaceMats/blob/master/.github/CONTRIBUTING.md). Feel free to join our organizations [Discord](https://discord.gg/AEaCzCTUwQ) and ping me (Redeix) with serious questions ദ്ദി˙∇˙)ว
+If you are a developer interested in working on PlaceMats please check out [Contributing Guide](https://github.com/Redeix/PlaceMats/blob/master/.github/CONTRIBUTING.md). Feel free to join our organizations [Discord](https://discord.gg/AEaCzCTUwQ) and ping me (Redeix) with serious questions ദ്ദി˙∇˙)ว
 
 <div align="center">
     <h3>Useful Tags</h3>
@@ -134,11 +134,11 @@ If you are a developer interested in working on Placemats please check out [Cont
     <h3>Guide Documentation</h3>
 </div>
 
-- **[Model Definition Guide](https://github.com/Redeix/PlaceMats/blob/master/docs/wiki/definitions.md)**: A guide for creating custom placed model definitions for Placemats. Definitions control when and how custom item models are displayed.
+- **[Model Definition Guide](https://github.com/Redeix/PlaceMats/blob/master/docs/wiki/definitions.md)**: A guide for creating custom placed model definitions for PlaceMats. Definitions control when and how custom item models are displayed.
 ---
-- **[Dynamic Texture Guide](https://github.com/Redeix/PlaceMats/blob/master/docs/wiki/dynamic_tinting.md)**: A guide for how other mods can use Placemats dynamic texture and tinting system for their own blocks. Placemat furniture or not.
+- **[Dynamic Texture Guide](https://github.com/Redeix/PlaceMats/blob/master/docs/wiki/dynamic_tinting.md)**: A guide for how other mods can use PlaceMats dynamic texture and tinting system for their own blocks. Placemat furniture or not.
 ---
-- **[Placemat Events Guide](https://github.com/Redeix/PlaceMats/blob/master/docs/wiki/events.md)**: A guide for how developers can hook into Placemats interaction system in Java and KubeJS.
+- **[Placemat Events Guide](https://github.com/Redeix/PlaceMats/blob/master/docs/wiki/events.md)**: A guide for how developers can hook into PlaceMats interaction system in Java and KubeJS.
 ---
 - **[Block Creation Guide](https://github.com/Redeix/PlaceMats/blob/master/docs/wiki/placemat-blocks.md)**: A guide for how modpack developers can create their own Placemat blocks using KubeJS.
 ---
