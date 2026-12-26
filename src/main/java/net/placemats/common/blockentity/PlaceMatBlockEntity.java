@@ -88,6 +88,8 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
     private float currentHeight = 0;
     private long lastPlacementTick = -1;
     private long lastInteractionTick = -1;
+    public long lastTickNanos = 0L;
+    public long lastRenderNanos = 0L;
     @Setter
     private long lastCalendarTick = -1L;
     private boolean climateValid = false;
@@ -99,6 +101,31 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
     private VoxelShape cachedDynamicShape = null;
     @Nullable
     private BlockState cachedShapeState = null;
+
+    @Nullable
+    private transient Map<Object, List<Object>> cachedStaticItemQuads = null;
+    @Nullable
+    private transient List<PlacedItem> cachedDynamicRenderItems = null;
+
+    public void invalidateItemRenderBatch() {
+        this.cachedStaticItemQuads = null;
+        this.cachedDynamicRenderItems = null;
+    }
+
+    @Nullable
+    public Map<Object, List<Object>> getCachedStaticItemQuads() {
+        return this.cachedStaticItemQuads;
+    }
+
+    @Nullable
+    public List<PlacedItem> getCachedDynamicRenderItems() {
+        return this.cachedDynamicRenderItems;
+    }
+
+    public void setCachedItemRenderBatch(@Nullable Map<Object, List<Object>> staticQuads, @Nullable List<PlacedItem> dynamicItems) {
+        this.cachedStaticItemQuads = staticQuads;
+        this.cachedDynamicRenderItems = dynamicItems;
+    }
 
     /**
      * Invalidates the cached dynamic shape of the place mat block entity.
@@ -688,6 +715,7 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
             placedItems.get(i).targetHeight = results[i];
         }
         invalidateDynamicShape();
+        invalidateItemRenderBatch();
     }
 
     /**
@@ -1281,7 +1309,7 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
             }
 
             // Makes the hitbox slightly larger to help with aiming.
-            AABB box = placed.getVisualBox().inflate(0.02);
+            AABB box = (level != null && level.isClientSide ? placed.getVisualBox() : placed.getLogicalBox()).inflate(0.02);
             var result = box.clip(localEyePos, localEyePos.add(localLookVec.scale(8)));
             if (result.isPresent()) {
                 double dist = result.get().distanceToSqr(localEyePos);
@@ -1332,6 +1360,7 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
             }
             placedItems.clear();
             invalidateDynamicShape();
+            invalidateItemRenderBatch();
         }
     }
 
@@ -1350,11 +1379,24 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
     }
 
     public void tick(Level level, BlockPos pos, BlockState state) {
-        for (PlacedItem placed : placedItems) {
-            placed.tick();
-            if (!level.isClientSide && placed.getSimulatedState() != null) {
-                SimulatedBlockRegistry.tick(this, placed, level);
+        long start = !level.isClientSide ? System.nanoTime() : 0L;
+
+        if (!placedItems.isEmpty()) {
+            boolean isClient = level.isClientSide;
+            for (PlacedItem placed : placedItems) {
+                if (isClient) {
+                    placed.tick();
+                } else if (placed.getSimulatedState() != null) {
+                    SimulatedBlockRegistry.tick(this, placed, level);
+                }
             }
+        }
+
+        if (!level.isClientSide) {
+            long elapsed = System.nanoTime() - start;
+            this.lastTickNanos = (this.lastTickNanos == 0L)
+                    ? elapsed
+                    : (long) (this.lastTickNanos * 0.9 + elapsed * 0.1);
         }
     }
 
@@ -1460,6 +1502,7 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
 
             placedItems.add(newItem);
         }
+        invalidateItemRenderBatch();
         updateTargetHeights();
     }
 
@@ -1628,12 +1671,19 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
     public static class PlacedItem {
         @Getter
         private final PlaceMatBlockEntity parent;
+        @Getter
         public ItemStack stack;
+        @Getter
         public final Vec2 pos;
+        @Getter
         public final float rotation;
+        @Getter
         public final float pitch;
+        @Getter
         public final float roll;
+        @Getter
         public final float manualHeight;
+        @Getter
         public final float baseHeight;
 
         @Getter
@@ -1646,12 +1696,62 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
         @Setter
         private float velocity;
         @Getter
-        @Setter
         @Nullable
         private BlockState simulatedState;
         @Getter
         @Setter
         private long lastCalendarTick = -1L;
+
+        @Nullable
+        private transient PlacementRange cachedRange;
+        private transient boolean rangeResolved = false;
+        @Nullable
+        private transient Object cachedRenderModel;
+        @Getter
+        private transient boolean cachedModelRotten = false;
+        @Nullable
+        private transient DefinitionManager.PlaceMatDefinition cachedDefinition;
+
+        public DefinitionManager.PlaceMatDefinition getOrResolveDefinition(PlaceMatBlockEntity be, @Nullable PlacementRange range) {
+            if (this.cachedDefinition == null) {
+                this.cachedDefinition = be.getEffectiveDefinition(this.stack, range, this.simulatedState);
+            }
+            return this.cachedDefinition;
+        }
+
+        public void invalidateRenderCache() {
+            this.cachedRange = null;
+            this.rangeResolved = false;
+            this.cachedRenderModel = null;
+            this.cachedDefinition = null;
+        }
+
+        @Nullable
+        public PlacementRange getOrResolveRange(PlaceMatBlockEntity be) {
+            if (!this.rangeResolved) {
+                this.cachedRange = be.getRangeForItem(this);
+                this.rangeResolved = true;
+            }
+            return this.cachedRange;
+        }
+
+        @Nullable
+        public Object getCachedRenderModel() {
+            return this.cachedRenderModel;
+        }
+
+        public void setCachedRenderModel(@Nullable Object model, boolean rotten) {
+            this.cachedRenderModel = model;
+            this.cachedModelRotten = rotten;
+        }
+
+        public void setSimulatedState(@Nullable BlockState simulatedState) {
+            this.simulatedState = simulatedState;
+            invalidateRenderCache();
+            if (this.parent != null) {
+                this.parent.invalidateItemRenderBatch();
+            }
+        }
 
         /**
          * Resets this placed item's TFC calendar tick baseline to the current calendar time.

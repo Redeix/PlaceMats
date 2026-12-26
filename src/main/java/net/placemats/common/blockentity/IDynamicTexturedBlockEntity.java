@@ -2,8 +2,11 @@ package net.placemats.common.blockentity;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
@@ -172,6 +175,26 @@ public interface IDynamicTexturedBlockEntity {
     }
 
     /**
+     * @return Cached remapped quads for translucent dynamic rendering, or null if uncached.
+     */
+    @Nullable
+    default List<BakedQuad> getCachedDynamicQuads() {
+        return null;
+    }
+
+    /**
+     * Stores cached remapped quads for translucent dynamic rendering.
+     */
+    default void setCachedDynamicQuads(@Nullable List<BakedQuad> quads) {}
+
+    /**
+     * Clears any cached dynamic render quads when textures, colors, emissives, or materials change.
+     */
+    default void invalidateDynamicRenderCache() {
+        setCachedDynamicQuads(null);
+    }
+
+    /**
      * Builds ModelData containing dynamic textures, colors, emissives, and material properties.
      */
     default ModelData getDynamicModelData(ModelData baseData) {
@@ -225,6 +248,7 @@ public interface IDynamicTexturedBlockEntity {
         } else {
             setDynamicMaterial(loadDynamicMaterial(tag));
         }
+        invalidateDynamicRenderCache();
     }
 
     /**

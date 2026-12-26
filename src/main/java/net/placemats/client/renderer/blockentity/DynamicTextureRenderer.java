@@ -2,7 +2,6 @@ package net.placemats.client.renderer.blockentity;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -44,38 +43,79 @@ public final class DynamicTextureRenderer {
             int packedOverlay,
             ItemRenderer itemRenderer) {
 
-        if (be instanceof IDynamicTexturedBlockEntity dtbe && (
-            dtbe.hasRainbowColor()
-                || dtbe.hasMultiColor()
-                || dtbe.hasTranslucentColor()
-        )) {
-            BlockState state = be.getBlockState();
-            BakedModel blockModel = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
-            if (blockModel instanceof DynamicTexturedBakedModel dtbm) {
-                BlockState materialState = dtbe.getDynamicMaterial();
-                BakedModel baseModel = dtbm.getOriginalModel();
-                ModelData modelData = be.getModelData();
-                if (materialState != null && (!modelData.has(DynamicTexturedBakedModel.MATERIAL_STATE_PROPERTY) || modelData.get(DynamicTexturedBakedModel.MATERIAL_STATE_PROPERTY) == null)) {
-                    modelData = modelData.derive().with(DynamicTexturedBakedModel.MATERIAL_STATE_PROPERTY, materialState).build();
+        if (!(be instanceof IDynamicTexturedBlockEntity dtbe)) {
+            return;
+        }
+
+        boolean isAnimated = dtbe.hasRainbowColor() || dtbe.hasMultiColor();
+        boolean isTranslucent = dtbe.hasTranslucentColor();
+        if (!isAnimated && !isTranslucent) {
+            return;
+        }
+
+        BlockState state = be.getBlockState();
+        BakedModel blockModel = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
+        if (!(blockModel instanceof DynamicTexturedBakedModel dtbm)) {
+            return;
+        }
+
+        List<BakedQuad> remapped = !isAnimated ? dtbe.getCachedDynamicQuads() : null;
+        if (remapped == null) {
+            BlockState materialState = dtbe.getDynamicMaterial();
+            BakedModel baseModel = dtbm.getOriginalModel();
+            ModelData modelData = be.getModelData();
+
+            if (materialState != null && (!modelData.has(DynamicTexturedBakedModel.MATERIAL_STATE_PROPERTY) || modelData.get(DynamicTexturedBakedModel.MATERIAL_STATE_PROPERTY) == null)) {
+                modelData = modelData.derive().with(DynamicTexturedBakedModel.MATERIAL_STATE_PROPERTY, materialState).build();
+            }
+            if (be.getLevel() != null) {
+                modelData = dtbm.getModelData(be.getLevel(), be.getBlockPos(), state, modelData);
+            }
+
+            RandomSource rand = RandomSource.create(42L);
+            List<BakedQuad> quads = new ArrayList<>();
+            for (Direction side : Direction.values()) {
+                quads.addAll(baseModel.getQuads(state, side, rand, modelData, null));
+            }
+            quads.addAll(baseModel.getQuads(state, null, rand, modelData, null));
+
+            remapped = dtbm.remapQuads(
+                    quads,
+                    dtbe.getDynamicMaterials(),
+                    dtbe.getDynamicTextures(),
+                    dtbe.getDynamicColors(),
+                    dtbe.getDynamicEmissives(),
+                    modelData,
+                    rand,
+                    null
+            );
+
+            if (!isAnimated) {
+                dtbe.setCachedDynamicQuads(remapped);
+            }
+        }
+
+        if (remapped.isEmpty()) {
+            return;
+        }
+
+        VertexConsumer consumer = buffer.getBuffer(Sheets.translucentCullBlockSheet());
+        if (!dtbe.hasDynamicEmissives()) {
+            // Submit all quads in a single batch.
+            itemRenderer.renderQuadList(poseStack, consumer, remapped, ItemStack.EMPTY, packedLight, packedOverlay);
+        } else {
+            for (BakedQuad quad : remapped) {
+                int quadLight = packedLight;
+                int[] vertices = quad.getVertices();
+                if (vertices.length >= IQuadTransformer.STRIDE) {
+                    int quadUV2 = vertices[IQuadTransformer.UV2];
+                    int block = LightTexture.block(packedLight);
+                    int sky = LightTexture.sky(packedLight);
+                    int quadSky = LightTexture.sky(quadUV2);
+                    int quadBlock = LightTexture.block(quadUV2);
+                    quadLight = LightTexture.pack(Math.max(block, quadBlock), Math.max(sky, quadSky));
                 }
-                if (be.getLevel() != null) {
-                    modelData = dtbm.getModelData(be.getLevel(), be.getBlockPos(), state, modelData);
-                }
-                renderDynamicQuads(
-                        baseModel,
-                        dtbm,
-                        state,
-                        materialState,
-                        dtbe.getDynamicTextures(),
-                        dtbe.getDynamicColors(),
-                        dtbe.getDynamicEmissives(),
-                        modelData,
-                        poseStack,
-                        buffer,
-                        packedLight,
-                        packedOverlay,
-                        itemRenderer
-                );
+                itemRenderer.renderQuadList(poseStack, consumer, Collections.singletonList(quad), ItemStack.EMPTY, quadLight, packedOverlay);
             }
         }
     }

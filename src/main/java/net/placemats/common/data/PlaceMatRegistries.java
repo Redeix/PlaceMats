@@ -90,7 +90,7 @@ public class PlaceMatRegistries {
             prov.add("gui.place_mats.cabinet_maker.value", "Value");
             prov.add("gui.place_mats.cabinet_maker.value.info", "Light/darkness of a color hue relative to white.");
             prov.add("gui.place_mats.cabinet_maker.alpha", "Alpha/Opacity");
-            prov.add("gui.place_mats.cabinet_maker.alpha.info", "Transparency of a color, from fully opaque to fully transparent.");
+            prov.add("gui.place_mats.cabinet_maker.alpha.info", "Transparency of a color, from fully opaque to fully transparent. ⚠ This setting can impact rendering performance. It is recommended to use textures that are already translucent when possible.");
             prov.add("gui.place_mats.cabinet_maker.emissive", "Emissive");
             prov.add("gui.place_mats.cabinet_maker.emissive.info", "How shadows and light effect a material, from normal shadow absorption to albedo.");
 
@@ -108,6 +108,9 @@ public class PlaceMatRegistries {
             prov.add("place_mats.tooltip.tall_tables.desc3", "⏵ If the top zone has no items, and you " + PlaceMatKeyMappings.mouseRMBIconCode + " either block with a §6Key§r to lock it, the top zone will be removed so that you may place other blocks in that space. Unlock it to return the zone.");
             prov.add("place_mats.tooltip.cheese_slice.0", PlaceMatKeyMappings.mouseLMBIconCode + " with a knife in your off-hand to take a slice of cheese.");
             prov.add("place_mats.tooltip.cheese_slice.1", "If sliced, the wheel will no longer continue aging!");
+
+            // Commands
+            prov.add("place_mats.command.debug_dev_view.switch", "Debug View: §6%s§r");
         });
     }
 }

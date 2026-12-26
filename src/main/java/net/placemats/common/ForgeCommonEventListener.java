@@ -8,6 +8,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.event.AddReloadListenerEvent;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -15,6 +16,7 @@ import net.minecraftforge.fml.common.Mod;
 
 import net.placemats.PlaceMatMain;
 import net.placemats.common.block.PlaceMatBlock;
+import net.placemats.common.data.PlaceMatCommands;
 import net.placemats.common.data.PlaceMatTags;
 import net.placemats.common.event.PlaceMatInteractions;
 import net.placemats.common.blockentity.PlaceMatBlockEntity;
@@ -22,6 +24,11 @@ import net.placemats.common.data.resource.DefinitionManager;
 
 @Mod.EventBusSubscriber(modid = PlaceMatMain.MOD_ID)
 public final class ForgeCommonEventListener {
+
+    @SubscribeEvent
+    public static void onRegisterCommands(RegisterCommandsEvent event) {
+        PlaceMatCommands.registerServer(event.getDispatcher());
+    }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLeftClick(PlayerInteractEvent.LeftClickBlock event) {

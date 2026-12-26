@@ -32,10 +32,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.client.event.MovementInputUpdateEvent;
-import net.minecraftforge.client.event.RenderHighlightEvent;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.*;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -48,6 +45,8 @@ import net.placemats.common.block.LockType;
 import net.placemats.common.block.PlaceMatBlock;
 import net.placemats.common.block.PlaceMatCardinalBlock;
 import net.placemats.common.block.PlacementRange;
+import net.placemats.common.commands.DebugDevView;
+import net.placemats.common.data.PlaceMatCommands;
 import net.placemats.common.event.PlaceMatInteractions;
 import net.placemats.common.blockentity.PlaceMatBlockEntity;
 import net.placemats.common.data.PlaceMatTags;
@@ -64,6 +63,11 @@ public class ClientHandler {
     public static final TextureAtlasSprite UNLOCKED_OVERLAY = PlaceMatRenderer.getBlockAtlasSprite(
             ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID, "block/renders/key_render_unlocked")
     );
+
+    @SubscribeEvent
+    public static void onRegisterClientCommands(RegisterClientCommandsEvent event) {
+        PlaceMatCommands.registerClient(event.getDispatcher());
+    }
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
@@ -255,7 +259,7 @@ public class ClientHandler {
         BlockPos pos = event.getTarget().getBlockPos();
         BlockState state = level.getBlockState(pos);
 
-        if (state.getBlock() instanceof PlaceMatBlock pmb) {
+        if (state.getBlock() instanceof PlaceMatBlock pmb && !DebugDevView.ENABLED) {
             event.setCanceled(true);
 
             if (PlaceMatBlock.preventsOutlines(state)) {

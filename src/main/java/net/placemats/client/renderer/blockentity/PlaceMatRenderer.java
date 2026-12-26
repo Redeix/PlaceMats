@@ -1,13 +1,9 @@
 package net.placemats.client.renderer.blockentity;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
+import net.minecraftforge.client.RenderTypeHelper;
+import net.placemats.common.commands.DebugDevView;
 import net.placemats.config.PlaceMatConfig;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -72,6 +68,8 @@ import net.placemats.common.simulation.SimulatedBlockHelper;
 import net.placemats.compat.ModCompat;
 import net.placemats.compat.tfc.TFCClientCompat;
 import net.placemats.compat.tfc.TFCCompat;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 @SuppressWarnings({"deprecation", "unused"})
 public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity> {
@@ -83,55 +81,261 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
 
     @Override
     public void render(PlaceMatBlockEntity be, float partialTick, @NotNull PoseStack poseStack, @NotNull MultiBufferSource buffer, int packedLight, int packedOverlay) {
-        BlockState state = be.getBlockState();
-        if (!(state.getBlock() instanceof PlaceMatBlock pmb))
-            return;
+        long start = DebugDevView.ENABLED ? System.nanoTime() : 0L;
+        try {
+            BlockState state = be.getBlockState();
+            if (!(state.getBlock() instanceof PlaceMatBlock pmb))
+                return;
 
-        DynamicTextureRenderer.renderDynamicBlock(be, poseStack, buffer, packedLight, packedOverlay, this.itemRenderer);
+            DynamicTextureRenderer.renderDynamicBlock(be, poseStack, buffer, packedLight, packedOverlay, this.itemRenderer);
 
-        Direction facing = (pmb.isRotateZones() && state.hasProperty(PlaceMatCardinalBlock.FACING)) ? state.getValue(PlaceMatCardinalBlock.FACING) : Direction.NORTH;
+            List<PlaceMatBlockEntity.PlacedItem> items = be.getPlacedItems();
+            if (items.isEmpty()) {
+                return;
+            }
 
-        poseStack.pushPose();
-        poseStack.translate(0.5, 0, 0.5);
-        if (facing != Direction.NORTH) {
-            poseStack.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
-        }
-        poseStack.translate(-0.5, 0, -0.5);
+            Direction facing = (pmb.isRotateZones() && state.hasProperty(PlaceMatCardinalBlock.FACING)) ? state.getValue(PlaceMatCardinalBlock.FACING) : Direction.NORTH;
 
-        for (PlaceMatBlockEntity.PlacedItem placed : be.getPlacedItems()) {
             poseStack.pushPose();
+            poseStack.translate(0.5, 0, 0.5);
+            if (facing != Direction.NORTH) {
+                poseStack.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
+            }
+            poseStack.translate(-0.5, 0, -0.5);
 
+            // Check if any item is still falling.
+            boolean anyMoving = false;
+            for (PlacedItem item : items) {
+                if (Math.abs(item.getVisualHeight() - item.getTargetHeight()) > 0.001f || item.getVelocity() != 0f) {
+                    anyMoving = true;
+                    break;
+                }
+            }
+
+            if (anyMoving) {
+                be.invalidateItemRenderBatch();
+                for (PlacedItem placed : items) {
+                    renderSinglePlacedItem(be, pmb, placed, poseStack, buffer, packedLight, packedOverlay);
+                }
+            } else {
+                Map<Object, List<Object>> staticBatch = be.getCachedStaticItemQuads();
+                List<PlacedItem> dynamicItems = be.getCachedDynamicRenderItems();
+
+                if (staticBatch == null || dynamicItems == null) {
+                    staticBatch = new LinkedHashMap<>();
+                    dynamicItems = new ArrayList<>();
+                    buildStaticItemBatch(be, pmb, items, staticBatch, dynamicItems);
+                    be.setCachedItemRenderBatch(staticBatch, dynamicItems);
+                }
+
+                // Render all static items in one call per RenderType.
+                for (Map.Entry<Object, List<Object>> entry : staticBatch.entrySet()) {
+                    RenderType rt = (RenderType) entry.getKey();
+                    List<BakedQuad> quads = (List<BakedQuad>) (List<?>) entry.getValue();
+                    if (!quads.isEmpty()) {
+                        VertexConsumer consumer = buffer.getBuffer(rt);
+                        itemRenderer.renderQuadList(poseStack, consumer, quads, ItemStack.EMPTY, packedLight, packedOverlay);
+                    }
+                }
+
+                // Render any items that require special dynamic renderers.
+                for (PlacedItem placed : dynamicItems) {
+                    renderSinglePlacedItem(be, pmb, placed, poseStack, buffer, packedLight, packedOverlay);
+                }
+            }
+
+            poseStack.popPose();
+        } finally {
+            if (DebugDevView.ENABLED && start != 0L) {
+                long elapsed = System.nanoTime() - start;
+                be.lastRenderNanos = (be.lastRenderNanos == 0L)
+                        ? elapsed
+                        : (long) (be.lastRenderNanos * 0.9 + elapsed * 0.1);
+            }
+        }
+    }
+
+    private void buildStaticItemBatch(
+            PlaceMatBlockEntity be,
+            PlaceMatBlock pmb,
+            List<PlacedItem> items,
+            Map<Object, List<Object>> staticBatchOut,
+            List<PlacedItem> dynamicItemsOut) {
+
+        RandomSource rand = RandomSource.create(42L);
+        PoseStack localPose = new PoseStack();
+
+        for (PlacedItem placed : items) {
             ItemStack stackToRender = placed.stack;
-            PlacementRange range = pmb.getPlacementRanges(state).stream()
-                    .filter(r -> Math.abs(placed.baseHeight - r.box().minY) < 0.001f &&
-                            placed.pos.x >= r.box().minX && placed.pos.x <= r.box().maxX &&
-                            placed.pos.y >= r.box().minZ && placed.pos.y <= r.box().maxZ)
-                    .findFirst().orElse(null);
-
+            PlacementRange range = placed.getOrResolveRange(be);
             boolean disableLayFlat = pmb.isDisableLayFlat() || (range != null && range.disableLayFlat());
             boolean disableCustomModels = pmb.isDisableCustomModels() || (range != null && range.disableCustomModels());
-            float multiplier = be.getScaleMultiplier(range);
-            float elevation = be.getEffectiveElevation(range);
-            float[] rotation = be.getEffectiveRotation(range);
 
-            DefinitionManager.PlaceMatDefinition def = be.getEffectiveDefinition(stackToRender, range, placed.getSimulatedState());
+            DefinitionManager.PlaceMatDefinition def = placed.getOrResolveDefinition(be, range);
             if (disableCustomModels) {
                 def = DefinitionManager.PlaceMatDefinition.DEFAULT(stackToRender.getItem());
             }
+
+            // Special models or items relying on dynamic ItemColors use the standard path.
+            if (!disableCustomModels && isSpecialModel(def)) {
+                dynamicItemsOut.add(placed);
+                continue;
+            }
+
+            BakedModel model = resolveOrCachePlacedModel(be, placed, def, stackToRender, disableCustomModels);
+            if (model.isCustomRenderer()) {
+                dynamicItemsOut.add(placed);
+                continue;
+            }
+
+            // If the item uses vanilla ItemColors and isn't ignoring tints or overridden by tintColors, keep normal path so colors stay.
+            boolean hasCustomTintOverride = !disableCustomModels && ((def.tintColors() != null && !def.tintColors().isEmpty()) || def.ignoreItemTints() || stackToRender.getItem() instanceof PotionItem);
+            if (!hasCustomTintOverride && hasTintedQuads(model, rand)) {
+                dynamicItemsOut.add(placed);
+                continue;
+            }
+
+            localPose.pushPose();
+            applyPlacedItemPose(be, placed, range, def, model, disableLayFlat, localPose);
+
+            BakedModel transformedModel = model.applyTransform(ItemDisplayContext.FIXED, localPose, false);
+            localPose.translate(-0.5F, -0.5F, -0.5F);
+
+            Matrix4f poseMat = localPose.last().pose();
+            Matrix3f normalMat = localPose.last().normal();
+
+            for (BakedModel pass : transformedModel.getRenderPasses(stackToRender, false)) {
+                List<RenderType> renderTypes = pass.getRenderTypes(stackToRender, false);
+                RenderType rt = renderTypes.isEmpty()
+                        ? RenderTypeHelper.getFallbackItemRenderType(stackToRender, pass, false)
+                        : renderTypes.get(0);
+
+                List<Object> batchList = staticBatchOut.computeIfAbsent(rt, k -> new ArrayList<>());
+
+                boolean foundAny = false;
+                for (Direction side : Direction.values()) {
+                    rand.setSeed(42L);
+                    List<BakedQuad> sideQuads = pass.getQuads(null, side, rand, ModelData.EMPTY, rt);
+                    if (!sideQuads.isEmpty()) {
+                        foundAny = true;
+                        for (BakedQuad quad : sideQuads) {
+                            batchList.add(transformBakedQuadToPose(quad, poseMat, normalMat));
+                        }
+                    }
+                }
+                rand.setSeed(42L);
+                List<BakedQuad> generalQuads = pass.getQuads(null, null, rand, ModelData.EMPTY, rt);
+                if (!generalQuads.isEmpty()) {
+                    foundAny = true;
+                    for (BakedQuad quad : generalQuads) {
+                        batchList.add(transformBakedQuadToPose(quad, poseMat, normalMat));
+                    }
+                }
+
+                if (!foundAny) {
+                    for (Direction side : Direction.values()) {
+                        rand.setSeed(42L);
+                        for (BakedQuad quad : pass.getQuads(null, side, rand, ModelData.EMPTY, null)) {
+                            batchList.add(transformBakedQuadToPose(quad, poseMat, normalMat));
+                        }
+                    }
+                    rand.setSeed(42L);
+                    for (BakedQuad quad : pass.getQuads(null, null, rand, ModelData.EMPTY, null)) {
+                        batchList.add(transformBakedQuadToPose(quad, poseMat, normalMat));
+                    }
+                }
+            }
+
+            localPose.popPose();
+        }
+    }
+
+    private static boolean hasTintedQuads(BakedModel model, RandomSource rand) {
+        rand.setSeed(42L);
+        for (Direction side : Direction.values()) {
+            for (BakedQuad q : model.getQuads(null, side, rand, ModelData.EMPTY, null)) {
+                if (q.isTinted()) return true;
+            }
+        }
+        rand.setSeed(42L);
+        for (BakedQuad q : model.getQuads(null, null, rand, ModelData.EMPTY, null)) {
+            if (q.isTinted()) return true;
+        }
+        return false;
+    }
+
+    private static BakedQuad transformBakedQuadToPose(BakedQuad quad, Matrix4f poseMat, Matrix3f normalMat) {
+        int[] v = Arrays.copyOf(quad.getVertices(), quad.getVertices().length);
+        int stride = IQuadTransformer.STRIDE;
+
+        Vector4f posVec = new Vector4f();
+        Vector3f normVec = new Vector3f();
+
+        for (int i = 0; i < 4; i++) {
+            int base = i * stride;
+            int posOff = base + IQuadTransformer.POSITION;
+            float x = Float.intBitsToFloat(v[posOff]);
+            float y = Float.intBitsToFloat(v[posOff + 1]);
+            float z = Float.intBitsToFloat(v[posOff + 2]);
+
+            posVec.set(x, y, z, 1.0f).mul(poseMat);
+            v[posOff] = Float.floatToRawIntBits(posVec.x());
+            v[posOff + 1] = Float.floatToRawIntBits(posVec.y());
+            v[posOff + 2] = Float.floatToRawIntBits(posVec.z());
+
+            int packedNorm = v[base + IQuadTransformer.NORMAL];
+            float nx = ((byte) (packedNorm & 0xFF)) / 127.0f;
+            float ny = ((byte) ((packedNorm >> 8) & 0xFF)) / 127.0f;
+            float nz = ((byte) ((packedNorm >> 16) & 0xFF)) / 127.0f;
+
+            normVec.set(nx, ny, nz).mul(normalMat).normalize();
+            int bnx = ((byte) Math.round(normVec.x() * 127.0f)) & 0xFF;
+            int bny = ((byte) Math.round(normVec.y() * 127.0f)) & 0xFF;
+            int bnz = ((byte) Math.round(normVec.z() * 127.0f)) & 0xFF;
+            v[base + IQuadTransformer.NORMAL] = bnx | (bny << 8) | (bnz << 16) | (packedNorm & 0xFF000000);
+        }
+
+        return new BakedQuad(v, quad.getTintIndex(), quad.getDirection(), quad.getSprite(), quad.isShade(), quad.hasAmbientOcclusion());
+    }
+
+    private void renderSinglePlacedItem(
+            PlaceMatBlockEntity be,
+            PlaceMatBlock pmb,
+            PlacedItem placed,
+            PoseStack poseStack,
+            MultiBufferSource buffer,
+            int packedLight,
+            int packedOverlay) {
+
+        poseStack.pushPose();
+
+        ItemStack stackToRender = placed.stack;
+        PlacementRange range = placed.getOrResolveRange(be);
+
+        boolean disableLayFlat = pmb.isDisableLayFlat() || (range != null && range.disableLayFlat());
+        boolean disableCustomModels = pmb.isDisableCustomModels() || (range != null && range.disableCustomModels());
+
+        DefinitionManager.PlaceMatDefinition def = placed.getOrResolveDefinition(be, range);
+        if (disableCustomModels) {
+            def = DefinitionManager.PlaceMatDefinition.DEFAULT(stackToRender.getItem());
+        }
+
+        if (!disableCustomModels && isSpecialModel(def)) {
+            float multiplier = be.getScaleMultiplier(range);
+            float elevation = be.getEffectiveElevation(range);
+            float[] rotation = be.getEffectiveRotation(range);
 
             float itemHalfHeight = (def.getItemHeight() * multiplier) / 2.0f;
             float collisionCenterX = placed.pos.x + (def.size().x * multiplier) / 2.0f;
             float collisionCenterY = placed.baseHeight + placed.getVisualHeight() + elevation + itemHalfHeight;
             float collisionCenterZ = placed.pos.y + (def.size().y * multiplier) / 2.0f;
 
-            // Transform to 3D centerpoint of item collision shape.
             poseStack.translate(collisionCenterX, collisionCenterY, collisionCenterZ);
 
             float extraRoll = def.rot() != null ? def.rot().x : 0f;
             float extraPitch = def.rot() != null ? def.rot().y : 0f;
             float extraYaw = def.rot() != null ? def.rot().z : 0f;
 
-            // Rotate around the 3D centerpoint of the collision shape.
             poseStack.mulPose(Axis.XP.rotationDegrees(placed.pitch + rotation[1] + extraPitch));
             poseStack.mulPose(Axis.ZP.rotationDegrees(placed.roll + rotation[2] + extraRoll));
             poseStack.mulPose(Axis.YP.rotationDegrees(placed.rotation + rotation[0] + extraYaw));
@@ -139,57 +343,124 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
             float effectiveScale = def.scale() * multiplier;
             poseStack.scale(effectiveScale, effectiveScale, effectiveScale);
 
-            // Apply model position offset and move from 3D center down to model base.
             float offsetX = def.pos() != null ? def.pos().x : 0f;
             float offsetY = def.pos() != null ? def.pos().y : 0f;
             float offsetZ = def.pos() != null ? def.pos().z : 0f;
             float localHalfHeight = effectiveScale > 0 ? (itemHalfHeight / effectiveScale) : itemHalfHeight;
             poseStack.translate(offsetX, offsetY - localHalfHeight, offsetZ);
 
-            if (!disableCustomModels && tryRenderSpecialModel(def, stackToRender, poseStack, buffer, packedLight, packedOverlay)) {
+            if (tryRenderSpecialModel(def, stackToRender, poseStack, buffer, packedLight, packedOverlay)) {
                 poseStack.popPose();
-                continue;
+                return;
             }
+            poseStack.popPose();
+            poseStack.pushPose();
+        }
 
-            BakedModel model;
-            if (!disableCustomModels && def.modelRotten() != null && TFCCompat.INSTANCE.isRotten(stackToRender)) {
-                model = itemRenderer.getItemModelShaper().getModelManager().getModel(def.modelRotten());
-                if (model == itemRenderer.getItemModelShaper().getModelManager().getMissingModel()) {
-                    model = resolvePlacedFallbackModel(stackToRender, placed.getSimulatedState(), be, disableCustomModels);
-                }
-            } else if (!disableCustomModels && def.model() != null && DefaultPlaceMatDefinitions.isNotVirtualModel(def.model())) {
-                model = itemRenderer.getItemModelShaper().getModelManager().getModel(def.model());
-                if (model == itemRenderer.getItemModelShaper().getModelManager().getMissingModel()) {
-                    model = resolvePlacedFallbackModel(stackToRender, placed.getSimulatedState(), be, disableCustomModels);
-                }
-            } else {
+        BakedModel model = resolveOrCachePlacedModel(be, placed, def, stackToRender, disableCustomModels);
+        applyPlacedItemPose(be, placed, range, def, model, disableLayFlat, poseStack);
+
+        itemRenderer.render(stackToRender, ItemDisplayContext.FIXED, false, poseStack, buffer, packedLight, packedOverlay, model);
+
+        poseStack.popPose();
+    }
+
+    private static void applyPlacedItemPose(
+            PlaceMatBlockEntity be,
+            PlacedItem placed,
+            @Nullable PlacementRange range,
+            DefinitionManager.PlaceMatDefinition def,
+            BakedModel model,
+            boolean disableLayFlat,
+            PoseStack poseStack) {
+
+        float multiplier = be.getScaleMultiplier(range);
+        float elevation = be.getEffectiveElevation(range);
+        float[] rotation = be.getEffectiveRotation(range);
+
+        float itemHalfHeight = (def.getItemHeight() * multiplier) / 2.0f;
+        float collisionCenterX = placed.pos.x + (def.size().x * multiplier) / 2.0f;
+        float collisionCenterY = placed.baseHeight + placed.getVisualHeight() + elevation + itemHalfHeight;
+        float collisionCenterZ = placed.pos.y + (def.size().y * multiplier) / 2.0f;
+
+        // Transform to 3D centerpoint of item collision shape.
+        poseStack.translate(collisionCenterX, collisionCenterY, collisionCenterZ);
+
+        float extraRoll = def.rot() != null ? def.rot().x : 0f;
+        float extraPitch = def.rot() != null ? def.rot().y : 0f;
+        float extraYaw = def.rot() != null ? def.rot().z : 0f;
+
+        // Rotate around the 3D centerpoint of the collision shape.
+        poseStack.mulPose(Axis.XP.rotationDegrees(placed.pitch + rotation[1] + extraPitch));
+        poseStack.mulPose(Axis.ZP.rotationDegrees(placed.roll + rotation[2] + extraRoll));
+        poseStack.mulPose(Axis.YP.rotationDegrees(placed.rotation + rotation[0] + extraYaw));
+
+        float effectiveScale = def.scale() * multiplier;
+        poseStack.scale(effectiveScale, effectiveScale, effectiveScale);
+
+        // Apply model position offset and move from 3D center down to model base.
+        float offsetX = def.pos() != null ? def.pos().x : 0f;
+        float offsetY = def.pos() != null ? def.pos().y : 0f;
+        float offsetZ = def.pos() != null ? def.pos().z : 0f;
+        float localHalfHeight = effectiveScale > 0 ? (itemHalfHeight / effectiveScale) : itemHalfHeight;
+        poseStack.translate(offsetX, offsetY - localHalfHeight, offsetZ);
+
+        var fixedTransform = model.getTransforms().getTransform(ItemDisplayContext.FIXED);
+
+        if (!disableLayFlat && def.flat()) {
+            poseStack.mulPose(Axis.XP.rotationDegrees(90));
+            // Counteract model specific fixed translations.
+            poseStack.translate(-fixedTransform.translation.x() / 16.0, -fixedTransform.translation.y() / 16.0, -fixedTransform.translation.z() / 16.0);
+            // Move so it sits on the surface.
+            poseStack.translate(0, 0, -0.0625 * fixedTransform.scale.z());
+        } else {
+            poseStack.translate(-fixedTransform.translation.x() / 16.0, -fixedTransform.translation.y() / 16.0, -fixedTransform.translation.z() / 16.0);
+            if (model.isGui3d()) {
+                // 3D models are centered at 0.5. Move up by half their height.
+                poseStack.translate(0, 0.5 * fixedTransform.scale.y(), 0);
+            }
+        }
+    }
+
+    private BakedModel resolveOrCachePlacedModel(
+            PlaceMatBlockEntity be,
+            PlacedItem placed,
+            DefinitionManager.PlaceMatDefinition def,
+            ItemStack stackToRender,
+            boolean disableCustomModels) {
+
+        boolean isRotten = !disableCustomModels && def.modelRotten() != null && TFCCompat.INSTANCE.isRotten(stackToRender);
+        if (placed.getCachedRenderModel() instanceof BakedModel cached && placed.isCachedModelRotten() == isRotten) {
+            return cached;
+        }
+
+        BakedModel model;
+        if (isRotten) {
+            model = itemRenderer.getItemModelShaper().getModelManager().getModel(def.modelRotten());
+            if (model == itemRenderer.getItemModelShaper().getModelManager().getMissingModel()) {
                 model = resolvePlacedFallbackModel(stackToRender, placed.getSimulatedState(), be, disableCustomModels);
             }
-            if (!disableCustomModels) {
-                model = getTransformedModel(model, def, stackToRender);
+        } else if (!disableCustomModels && def.model() != null && DefaultPlaceMatDefinitions.isNotVirtualModel(def.model())) {
+            model = itemRenderer.getItemModelShaper().getModelManager().getModel(def.model());
+            if (model == itemRenderer.getItemModelShaper().getModelManager().getMissingModel()) {
+                model = resolvePlacedFallbackModel(stackToRender, placed.getSimulatedState(), be, disableCustomModels);
             }
-
-            var fixedTransform = model.getTransforms().getTransform(ItemDisplayContext.FIXED);
-
-            if (!disableLayFlat && def.flat()) {
-                poseStack.mulPose(Axis.XP.rotationDegrees(90));
-                // Counteract model specific fixed translations.
-                poseStack.translate(-fixedTransform.translation.x() / 16.0, -fixedTransform.translation.y() / 16.0, -fixedTransform.translation.z() / 16.0);
-                // Move so it sits on the surface.
-                poseStack.translate(0, 0, -0.0625 * fixedTransform.scale.z());
-            } else {
-                poseStack.translate(-fixedTransform.translation.x() / 16.0, -fixedTransform.translation.y() / 16.0, -fixedTransform.translation.z() / 16.0);
-                if (model.isGui3d()) {
-                    // 3D models are centered at 0.5. Move up by half their height.
-                    poseStack.translate(0, 0.5 * fixedTransform.scale.y(), 0);
-                }
-            }
-
-            itemRenderer.render(stackToRender, ItemDisplayContext.FIXED, false, poseStack, buffer, packedLight, packedOverlay, model);
-
-            poseStack.popPose();
+        } else {
+            model = resolvePlacedFallbackModel(stackToRender, placed.getSimulatedState(), be, disableCustomModels);
         }
-        poseStack.popPose();
+        if (!disableCustomModels) {
+            model = getTransformedModel(model, def, stackToRender);
+        }
+        placed.setCachedRenderModel(model, isRotten);
+        return model;
+    }
+
+    private static boolean isSpecialModel(DefinitionManager.PlaceMatDefinition def) {
+        if (!ModCompat.TFC_LOADED || def.model() == null) {
+            return false;
+        }
+        return DefaultPlaceMatDefinitions.TFC_INGOT_MODEL.equals(def.model())
+                || DefaultPlaceMatDefinitions.TFC_DOUBLE_INGOT_MODEL.equals(def.model());
     }
 
     public static void renderBounds(PoseStack poseStack, MultiBufferSource buffer, PlacementRange range, float r, float g, float b) {
@@ -198,6 +469,9 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
     }
 
     public static void renderItemOutline(PoseStack poseStack, MultiBufferSource buffer, PlacedItem placed, float r, float g, float b) {
+        if (Minecraft.getInstance().options.hideGui || (Minecraft.getInstance().player != null && Minecraft.getInstance().player.isSpectator())) {
+            return;
+        }
         AABB box = placed.getVisualBox();
         VertexConsumer vertexConsumer = buffer.getBuffer(RenderType.lines());
         LevelRenderer.renderLineBox(poseStack, vertexConsumer, box, r, g, b, 1.0f);
@@ -205,7 +479,7 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
 
     @SuppressWarnings("deprecation")
     public static void renderPreview(PoseStack poseStack, MultiBufferSource buffer, Vec2 pos, Vec2 size, float scale, float rotation, float pitch, float roll, float height, boolean valid,
-            ItemStack stack, ItemRenderer itemRenderer, PlacementRange targetRange, PlaceMatBlock pmb) {
+                                     ItemStack stack, ItemRenderer itemRenderer, PlacementRange targetRange, PlaceMatBlock pmb) {
         poseStack.pushPose();
 
         boolean disableLayFlat = pmb.isDisableLayFlat() || targetRange.disableLayFlat();
@@ -670,33 +944,45 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
         }
         final Map<Integer, Integer> tintColors = resolvedTintColors;
         final boolean isFluidContainerEmpty = hasFluid && fluidStack.isEmpty();
-        final boolean finalIgnoreTints = ignoreTints;
+
+        // Bake transformed quads per direction once.
+        RandomSource bakeRand = RandomSource.create(42L);
+        final Map<Direction, List<BakedQuad>> bakedSideQuads = new EnumMap<>(Direction.class);
+        for (Direction side : Direction.values()) {
+            bakeRand.setSeed(42L);
+            List<BakedQuad> original = model.getQuads(null, side, bakeRand, ModelData.EMPTY, null);
+            List<BakedQuad> result = new ArrayList<>(original.size());
+
+            for (BakedQuad quad : original) {
+                BakedQuad transformed = transformQuad(quad, fluidTextureIndex, finalFluidSprite, finalFluidTintColor, tintColors, isFluidContainerEmpty, ignoreTints);
+                if (transformed != null) {
+                    result.add(transformed);
+                }
+            }
+            bakedSideQuads.put(side, Collections.unmodifiableList(result));
+        }
+
+        bakeRand.setSeed(42L);
+        List<BakedQuad> originalGeneral = model.getQuads(null, null, bakeRand, ModelData.EMPTY, null);
+        List<BakedQuad> generalResult = new ArrayList<>(originalGeneral.size());
+
+        for (BakedQuad quad : originalGeneral) {
+            BakedQuad transformed = transformQuad(quad, fluidTextureIndex, finalFluidSprite, finalFluidTintColor, tintColors, isFluidContainerEmpty, ignoreTints);
+            if (transformed != null) {
+                generalResult.add(transformed);
+            }
+        }
+        final List<BakedQuad> bakedGeneralQuads = Collections.unmodifiableList(generalResult);
 
         return new BakedModelWrapper<>(model) {
             @Override
             public @NotNull List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, @NotNull RandomSource rand) {
-                List<BakedQuad> original = super.getQuads(state, side, rand);
-                List<BakedQuad> result = new ArrayList<>(original.size());
-                for (BakedQuad quad : original) {
-                    BakedQuad transformed = transformQuad(quad, fluidTextureIndex, finalFluidSprite, finalFluidTintColor, tintColors, isFluidContainerEmpty, finalIgnoreTints);
-                    if (transformed != null) {
-                        result.add(transformed);
-                    }
-                }
-                return result;
+                return side != null ? bakedSideQuads.get(side) : bakedGeneralQuads;
             }
 
             @Override
             public @NotNull List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, @NotNull RandomSource rand, @NotNull ModelData extraData, @Nullable RenderType renderType) {
-                List<BakedQuad> original = this.originalModel.getQuads(state, side, rand, extraData, renderType);
-                List<BakedQuad> result = new ArrayList<>(original.size());
-                for (BakedQuad quad : original) {
-                    BakedQuad transformed = transformQuad(quad, fluidTextureIndex, finalFluidSprite, finalFluidTintColor, tintColors, isFluidContainerEmpty, finalIgnoreTints);
-                    if (transformed != null) {
-                        result.add(transformed);
-                    }
-                }
-                return result;
+                return side != null ? bakedSideQuads.get(side) : bakedGeneralQuads;
             }
 
             @Override
