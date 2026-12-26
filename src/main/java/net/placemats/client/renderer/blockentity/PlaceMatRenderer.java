@@ -66,8 +66,11 @@ import net.placemats.common.block.PlaceMatCardinalBlock;
 import net.placemats.common.block.PlacementRange;
 import net.placemats.common.blockentity.PlaceMatBlockEntity;
 import net.placemats.common.blockentity.PlaceMatBlockEntity.PlacedItem;
+import net.placemats.common.data.resource.DefaultPlaceMatDefinitions;
 import net.placemats.common.data.resource.DefinitionManager;
 import net.placemats.common.simulation.SimulatedBlockHelper;
+import net.placemats.compat.ModCompat;
+import net.placemats.compat.tfc.TFCClientCompat;
 import net.placemats.compat.tfc.TFCCompat;
 
 @SuppressWarnings({"deprecation", "unused"})
@@ -143,13 +146,18 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
             float localHalfHeight = effectiveScale > 0 ? (itemHalfHeight / effectiveScale) : itemHalfHeight;
             poseStack.translate(offsetX, offsetY - localHalfHeight, offsetZ);
 
+            if (!disableCustomModels && tryRenderSpecialModel(def, stackToRender, poseStack, buffer, packedLight, packedOverlay)) {
+                poseStack.popPose();
+                continue;
+            }
+
             BakedModel model;
             if (!disableCustomModels && def.modelRotten() != null && TFCCompat.INSTANCE.isRotten(stackToRender)) {
                 model = itemRenderer.getItemModelShaper().getModelManager().getModel(def.modelRotten());
                 if (model == itemRenderer.getItemModelShaper().getModelManager().getMissingModel()) {
                     model = resolvePlacedFallbackModel(stackToRender, placed.getSimulatedState(), be, disableCustomModels);
                 }
-            } else if (!disableCustomModels && def.model() != null) {
+            } else if (!disableCustomModels && def.model() != null && DefaultPlaceMatDefinitions.isNotVirtualModel(def.model())) {
                 model = itemRenderer.getItemModelShaper().getModelManager().getModel(def.model());
                 if (model == itemRenderer.getItemModelShaper().getModelManager().getMissingModel()) {
                     model = resolvePlacedFallbackModel(stackToRender, placed.getSimulatedState(), be, disableCustomModels);
@@ -245,43 +253,48 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
         float localHalfHeight = effectiveScale > 0 ? (itemHalfHeight / effectiveScale) : itemHalfHeight;
         poseStack.translate(offsetX, offsetY - localHalfHeight, offsetZ);
 
-        BakedModel model;
-        BlockState previewSimulatedState = (!disableCustomModels && def.simulateBlockState()) ? SimulatedBlockHelper.resolveInitialBlockState(stack, def) : null;
-        if (!disableCustomModels && def.modelRotten() != null && TFCCompat.INSTANCE.isRotten(stack)) {
-            model = itemRenderer.getItemModelShaper().getModelManager().getModel(def.modelRotten());
-            if (model == itemRenderer.getItemModelShaper().getModelManager().getMissingModel()) {
+        if (!disableCustomModels && tryRenderSpecialModel(def, stack, poseStack, buffer, 15728880, OverlayTexture.NO_OVERLAY)) {
+            poseStack.popPose();
+            poseStack.popPose();
+        } else {
+            BakedModel model;
+            BlockState previewSimulatedState = (!disableCustomModels && def.simulateBlockState()) ? SimulatedBlockHelper.resolveInitialBlockState(stack, def) : null;
+            if (!disableCustomModels && def.modelRotten() != null && TFCCompat.INSTANCE.isRotten(stack)) {
+                model = itemRenderer.getItemModelShaper().getModelManager().getModel(def.modelRotten());
+                if (model == itemRenderer.getItemModelShaper().getModelManager().getMissingModel()) {
+                    model = resolvePlacedFallbackModel(itemRenderer, stack, previewSimulatedState, null, disableCustomModels);
+                }
+            } else if (!disableCustomModels && def.model() != null && DefaultPlaceMatDefinitions.isNotVirtualModel(def.model())) {
+                model = itemRenderer.getItemModelShaper().getModelManager().getModel(def.model());
+                if (model == itemRenderer.getItemModelShaper().getModelManager().getMissingModel()) {
+                    model = resolvePlacedFallbackModel(itemRenderer, stack, previewSimulatedState, null, disableCustomModels);
+                }
+            } else {
                 model = resolvePlacedFallbackModel(itemRenderer, stack, previewSimulatedState, null, disableCustomModels);
             }
-        } else if (!disableCustomModels && def.model() != null) {
-            model = itemRenderer.getItemModelShaper().getModelManager().getModel(def.model());
-            if (model == itemRenderer.getItemModelShaper().getModelManager().getMissingModel()) {
-                model = resolvePlacedFallbackModel(itemRenderer, stack, previewSimulatedState, null, disableCustomModels);
+            if (!disableCustomModels) {
+                model = getTransformedModel(model, def, stack);
             }
-        } else {
-            model = resolvePlacedFallbackModel(itemRenderer, stack, previewSimulatedState, null, disableCustomModels);
-        }
-        if (!disableCustomModels) {
-            model = getTransformedModel(model, def, stack);
-        }
 
-        var fixedTransform = model.getTransforms().getTransform(ItemDisplayContext.FIXED);
+            var fixedTransform = model.getTransforms().getTransform(ItemDisplayContext.FIXED);
 
-        if (!disableLayFlat && def.flat()) {
-            poseStack.mulPose(Axis.XP.rotationDegrees(90));
-            // Counteract model specific fixed translation.
-            poseStack.translate(-fixedTransform.translation.x() / 16.0, -fixedTransform.translation.y() / 16.0, -fixedTransform.translation.z() / 16.0);
-            // Move so it sits on the surface.
-            poseStack.translate(0, 0, -0.0625 * fixedTransform.scale.z());
-        } else {
-            poseStack.translate(-fixedTransform.translation.x() / 16.0, -fixedTransform.translation.y() / 16.0, -fixedTransform.translation.z() / 16.0);
-            if (model.isGui3d()) {
-                poseStack.translate(0, 0.5 * fixedTransform.scale.y(), 0);
+            if (!disableLayFlat && def.flat()) {
+                poseStack.mulPose(Axis.XP.rotationDegrees(90));
+                // Counteract model specific fixed translations.
+                poseStack.translate(-fixedTransform.translation.x() / 16.0, -fixedTransform.translation.y() / 16.0, -fixedTransform.translation.z() / 16.0);
+                // Move so it sits on the surface.
+                poseStack.translate(0, 0, -0.0625 * fixedTransform.scale.z());
+            } else {
+                poseStack.translate(-fixedTransform.translation.x() / 16.0, -fixedTransform.translation.y() / 16.0, -fixedTransform.translation.z() / 16.0);
+                if (model.isGui3d()) {
+                    poseStack.translate(0, 0.5 * fixedTransform.scale.y(), 0);
+                }
             }
-        }
 
-        itemRenderer.render(stack, ItemDisplayContext.FIXED, false, poseStack, buffer, 15728880, OverlayTexture.NO_OVERLAY, model);
-        poseStack.popPose();
-        poseStack.popPose();
+            itemRenderer.render(stack, ItemDisplayContext.FIXED, false, poseStack, buffer, 15728880, OverlayTexture.NO_OVERLAY, model);
+            poseStack.popPose();
+            poseStack.popPose();
+        }
 
         // Render bounding box.
         float y = (float) yMin + height + elevation;
@@ -312,6 +325,19 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
         }
 
         poseStack.popPose();
+    }
+
+    private static boolean tryRenderSpecialModel(DefinitionManager.PlaceMatDefinition def, ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
+        if (!ModCompat.TFC_LOADED || def.model() == null) {
+            return false;
+        }
+        if (DefaultPlaceMatDefinitions.TFC_INGOT_MODEL.equals(def.model())) {
+            return TFCClientCompat.renderIngotModel(stack, false, poseStack, buffer, packedLight, packedOverlay);
+        }
+        if (DefaultPlaceMatDefinitions.TFC_DOUBLE_INGOT_MODEL.equals(def.model())) {
+            return TFCClientCompat.renderIngotModel(stack, true, poseStack, buffer, packedLight, packedOverlay);
+        }
+        return false;
     }
 
     private BakedModel resolvePlacedFallbackModel(ItemStack stack, @Nullable BlockState simulatedState, @Nullable PlaceMatBlockEntity be, boolean disableCustomModels) {

@@ -30,6 +30,8 @@ These methods apply to the whole block instance. Individual placement zones can 
 | :--- | :--- | :--- | :--- |
 | `.containerSize(size)` | `int` | `12` | Maximum number of placed item slots (`PlacedItem` entries) the block entity can hold. |
 | `.maxStackSize(size)` | `int` | `64` | Block-wide maximum stack size per slot. |
+| `.maxItemSize(size)` | `string \| TFCItemSize \| Supplier` | `null` | Maximum TFC item size allowed on this block (`TINY`, `VERY_SMALL`, `SMALL`, `NORMAL`, `LARGE`, `VERY_LARGE`, `HUGE`). |
+| `.maxItemWeight(weight)` | `string \| TFCItemWeight \| Supplier` | `null` | Maximum TFC item weight allowed on this block (`VERY_LIGHT`, `LIGHT`, `MEDIUM`, `HEAVY`, `VERY_HEAVY`). |
 | `.disableExtraction()` | — | `false` | Prevents players and automation from extracting items. |
 | `.disableInsertion()` | — | `false` | Prevents players and automation from inserting items. |
 | `.isCardinal(cardinal)` | `boolean` | `false` | Enables horizontal `FACING` rotation on placement. |
@@ -90,6 +92,8 @@ Inside the `consumer` callback for any zone, you have access to `PlacementRangeB
 | `.disableExtraction()` | — | `false` | Prevents extracting items from this zone. |
 | `.disableInsertion()` | — | `false` | Prevents inserting items into this zone. |
 | `.maxStackSize(size)` | `int` | `64` | Maximum stack size for items in this zone. |
+| `.maxItemSize(size)` | `string \| TFCItemSize \| Supplier` | `null` | Maximum TFC item size allowed in this zone (`TINY`, `VERY_SMALL`, `SMALL`, `NORMAL`, `LARGE`, `VERY_LARGE`, `HUGE`). |
+| `.maxItemWeight(weight)` | `string \| TFCItemWeight \| Supplier` | `null` | Maximum TFC item weight allowed in this zone (`VERY_LIGHT`, `LIGHT`, `MEDIUM`, `HEAVY`, `VERY_HEAVY`). |
 | `.addFoodTrait(trait)` | `string \| ResourceLocation` | `null` | Applies a TFC food trait to items placed in this zone. |
 | `.whitelistTag(tag)` | `string \| TagKey<Item>` | `null` | Restricts placement in this zone to items matching the tag (with or without `#`). |
 | `.disableLayFlat()` | — | `false` | Forces items in this zone not to lay flat. |

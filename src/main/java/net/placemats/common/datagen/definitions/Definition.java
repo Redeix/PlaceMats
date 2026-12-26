@@ -13,6 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.placemats.common.data.resource.DefaultPlaceMatDefinitions;
 
 @SuppressWarnings("unused")
 public class Definition {
@@ -79,6 +80,16 @@ public class Definition {
 
     public Definition model(String model) {
         this.model = model;
+        return this;
+    }
+
+    public Definition tfcIngotModel() {
+        this.model = DefaultPlaceMatDefinitions.TFC_INGOT_MODEL.toString();
+        return this;
+    }
+
+    public Definition tfcDoubleIngotModel() {
+        this.model = DefaultPlaceMatDefinitions.TFC_DOUBLE_INGOT_MODEL.toString();
         return this;
     }
 

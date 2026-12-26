@@ -29,8 +29,10 @@ public final class PlaceMatBlocks {
         .properties(p -> p.sound(SoundType.STONE).strength(2.0f).noOcclusion().isViewBlocking((state, level, pos) -> false))
         .lang("Storage Rack [2-Layer]")
         .onRegister(block -> {
-            block.containerSize(PlaceMatConfig.SERVER.storageRackStackSize::get);
+            block.containerSize(PlaceMatConfig.SERVER.storageRackSlots::get);
             block.maxStackSize(PlaceMatConfig.SERVER.storageRackStackSize::get);
+            block.maxItemSize(PlaceMatConfig.SERVER.storageRackMaxSize);
+            block.maxItemWeight(PlaceMatConfig.SERVER.storageRackMaxWeight);
             block.disableZoneRotation();
             block.addRange(basicPlacementRange(box(0, 0, 0, 16, 7, 16), 7 / 16F));
             block.addRange(basicPlacementRange(box(0, 8, 0, 16, 15, 16), 15 / 16F));
@@ -71,6 +73,10 @@ public final class PlaceMatBlocks {
             block.collisionShape(Block.box(0, 0, 0, 16, 2, 16));
             block.containerSize(PlaceMatConfig.SERVER.largeShelfSlots::get);
             block.maxStackSize(PlaceMatConfig.SERVER.largeShelfStackSize::get);
+            block.maxItemSize(PlaceMatConfig.SERVER.largeShelfMaxSize);
+            block.maxItemWeight(PlaceMatConfig.SERVER.largeShelfMaxWeight);
+            block.dynamicItemShape();
+            block.boundingBox(Block.box(0, 0, 0, 16, 2, 16));
             block.disableZoneRotation();
             block.addRange(basicPlacementRange(box(0, 2, 0, 16, 16, 16), 16 / 16F));
             block.dynamicBlock(2,
@@ -107,6 +113,10 @@ public final class PlaceMatBlocks {
             block.collisionShape(Block.box(0, 0, 0, 16, 2, 16));
             block.containerSize(PlaceMatConfig.SERVER.largeShelfSlots::get);
             block.maxStackSize(PlaceMatConfig.SERVER.largeShelfStackSize::get);
+            block.maxItemSize(PlaceMatConfig.SERVER.largeShelfMaxSize);
+            block.maxItemWeight(PlaceMatConfig.SERVER.largeShelfMaxWeight);
+            block.dynamicItemShape();
+            block.boundingBox(Block.box(0, 0, 0, 16, 2, 16));
             block.disableZoneRotation();
             block.addRange(basicPlacementRange(box(0, 2, 0, 16, 16, 16), 16 / 16F));
             block.dynamicBlock(2,
@@ -141,6 +151,9 @@ public final class PlaceMatBlocks {
         .onRegister(block -> {
             block.containerSize(PlaceMatConfig.SERVER.doubleShelfSlots::get);
             block.maxStackSize(PlaceMatConfig.SERVER.doubleShelfStackSize::get);
+            block.maxItemSize(PlaceMatConfig.SERVER.doubleShelfMaxSize);
+            block.maxItemWeight(PlaceMatConfig.SERVER.doubleShelfMaxWeight);
+            block.dynamicItemShape();
             stairsShelvesShapes().accept(block);
             block.dynamicBlock(2,
                 Map.of(
@@ -175,6 +188,8 @@ public final class PlaceMatBlocks {
         .onRegister(block -> {
             block.containerSize(PlaceMatConfig.SERVER.coffeeTableSlots::get);
             block.maxStackSize(PlaceMatConfig.SERVER.coffeeTableStackSize::get);
+            block.maxItemSize(PlaceMatConfig.SERVER.coffeeTableMaxSize);
+            block.maxItemWeight(PlaceMatConfig.SERVER.coffeeTableMaxWeight);
             block.disableZoneRotation();
             block.boundingBox(Block.box(0, 0, 0, 16, 8, 16));
             block.collisionShape(Block.box(0, 7, 0, 16, 8, 16));
@@ -215,6 +230,8 @@ public final class PlaceMatBlocks {
             .onRegister(block -> {
                 block.containerSize(PlaceMatConfig.SERVER.coffeeTableSlots::get);
                 block.maxStackSize(PlaceMatConfig.SERVER.coffeeTableStackSize::get);
+                block.maxItemSize(PlaceMatConfig.SERVER.coffeeTableMaxSize);
+                block.maxItemWeight(PlaceMatConfig.SERVER.coffeeTableMaxWeight);
                 block.disableZoneRotation();
                 block.boundingBox(Block.box(0, 0, 0, 16, 8, 16));
                 block.collisionShape(Block.box(0, 7, 0, 16, 8, 16));
@@ -256,6 +273,8 @@ public final class PlaceMatBlocks {
             .onRegister(block -> {
                 block.containerSize(PlaceMatConfig.SERVER.coffeeTableSlots::get);
                 block.maxStackSize(PlaceMatConfig.SERVER.coffeeTableStackSize::get);
+                block.maxItemSize(PlaceMatConfig.SERVER.coffeeTableMaxSize);
+                block.maxItemWeight(PlaceMatConfig.SERVER.coffeeTableMaxWeight);
                 block.disableZoneRotation();
                 block.boundingBox(Block.box(0, 0, 0, 16, 8, 16));
                 block.collisionShape(Block.box(0, 6, 0, 16, 8, 16));
@@ -296,6 +315,8 @@ public final class PlaceMatBlocks {
             .onRegister(block -> {
                 block.containerSize(PlaceMatConfig.SERVER.coffeeTableSlots::get);
                 block.maxStackSize(PlaceMatConfig.SERVER.coffeeTableStackSize::get);
+                block.maxItemSize(PlaceMatConfig.SERVER.coffeeTableMaxSize);
+                block.maxItemWeight(PlaceMatConfig.SERVER.coffeeTableMaxWeight);
                 block.disableZoneRotation();
                 block.boundingBox(Block.box(0, 0, 0, 16, 8, 16));
                 block.collisionShape(Block.box(0, 5, 0, 16, 8, 16));
@@ -330,8 +351,10 @@ public final class PlaceMatBlocks {
             .onRegister(block -> {
                 block.containerSize(PlaceMatConfig.SERVER.diningTableSlots::get);
                 block.maxStackSize(PlaceMatConfig.SERVER.diningTableStackSize::get);
+                block.maxItemSize(PlaceMatConfig.SERVER.diningTableMaxSize);
+                block.maxItemWeight(PlaceMatConfig.SERVER.diningTableMaxWeight);
                 block.disableZoneRotation();
-                block.boundingBox(Block.box(0, 0, 0, 16, 16, 16));
+                block.boundingBox(Block.box(0, 0, 0, 16, 2, 16));
                 block.collisionShape(Shapes.empty());
                 block.dynamicItemShape();
                 block.addRange(basicPlacementRange(Block.box(0, 0, 0, 16, 16, 16), 16 / 16F));
@@ -353,6 +376,8 @@ public final class PlaceMatBlocks {
             ))
             .onRegister(block -> {
                 block.disableZoneRotation();
+                block.maxItemSize(PlaceMatConfig.SERVER.diningTableMaxSize);
+                block.maxItemWeight(PlaceMatConfig.SERVER.diningTableMaxWeight);
                 block.boundingBox(Block.box(0, 0, 0, 16, 16, 16));
                 block.collisionShape(Block.box(0, 12, 0, 16, 16, 16));
                 block.dynamicBlock(3,
@@ -391,6 +416,8 @@ public final class PlaceMatBlocks {
             ))
             .onRegister(block -> {
                 block.disableZoneRotation();
+                block.maxItemSize(PlaceMatConfig.SERVER.diningTableMaxSize);
+                block.maxItemWeight(PlaceMatConfig.SERVER.diningTableMaxWeight);
                 block.boundingBox(Block.box(0, 0, 0, 16, 16, 16));
                 block.collisionShape(Block.box(0, 12, 0, 16, 16, 16));
                 block.dynamicBlock(4,
@@ -430,6 +457,8 @@ public final class PlaceMatBlocks {
             ))
             .onRegister(block -> {
                 block.disableZoneRotation();
+                block.maxItemSize(PlaceMatConfig.SERVER.diningTableMaxSize);
+                block.maxItemWeight(PlaceMatConfig.SERVER.diningTableMaxWeight);
                 block.boundingBox(Block.box(0, 0, 0, 16, 16, 16));
                 block.collisionShape(Block.box(0, 12, 0, 16, 16, 16));
                 block.dynamicBlock(3,

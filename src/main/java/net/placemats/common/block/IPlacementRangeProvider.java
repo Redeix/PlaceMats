@@ -7,6 +7,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntSupplier;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -17,6 +18,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.placemats.common.data.resource.RegistryHelpers;
+import net.placemats.compat.tfc.TFCItemSize;
+import net.placemats.compat.tfc.TFCItemWeight;
 
 /**
  * Interface providing placement range definitions, zone calculations, and transformation methods.
@@ -56,6 +59,16 @@ public interface IPlacementRangeProvider {
 
     default int getMaxStackSize() {
         return getPlacementDefinition().getMaxStackSize();
+    }
+
+    @Nullable
+    default TFCItemSize getMaxItemSize() {
+        return getPlacementDefinition().getMaxItemSize();
+    }
+
+    @Nullable
+    default TFCItemWeight getMaxItemWeight() {
+        return getPlacementDefinition().getMaxItemWeight();
     }
 
     default boolean isDisableLayFlat() {
@@ -155,6 +168,26 @@ public interface IPlacementRangeProvider {
 
     default <T extends IPlacementRangeProvider> T maxStackSize(IntSupplier sizeSupplier) {
         getPlacementDefinition().setMaxStackSize(sizeSupplier);
+        return (T) this;
+    }
+
+    default <T extends IPlacementRangeProvider> T maxItemSize(@Nullable TFCItemSize maxItemSize) {
+        getPlacementDefinition().setMaxItemSize(maxItemSize);
+        return (T) this;
+    }
+
+    default <T extends IPlacementRangeProvider> T maxItemSize(Supplier<TFCItemSize> maxItemSizeSupplier) {
+        getPlacementDefinition().setMaxItemSize(maxItemSizeSupplier);
+        return (T) this;
+    }
+
+    default <T extends IPlacementRangeProvider> T maxItemWeight(@Nullable TFCItemWeight maxItemWeight) {
+        getPlacementDefinition().setMaxItemWeight(maxItemWeight);
+        return (T) this;
+    }
+
+    default <T extends IPlacementRangeProvider> T maxItemWeight(Supplier<TFCItemWeight> maxItemWeightSupplier) {
+        getPlacementDefinition().setMaxItemWeight(maxItemWeightSupplier);
         return (T) this;
     }
 

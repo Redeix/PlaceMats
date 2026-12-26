@@ -12,6 +12,10 @@ import net.minecraft.network.Connection;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.placemats.common.block.*;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -49,13 +53,6 @@ import net.minecraftforge.items.ItemHandlerHelper;
 import lombok.Getter;
 import lombok.Setter;
 
-import net.placemats.common.block.IDynamicTexturedBlock;
-import net.placemats.common.block.LockType;
-import net.placemats.common.block.PlaceMatBlock;
-import net.placemats.common.block.PlaceMatCardinalBlock;
-import net.placemats.common.block.PlaceMatTallTableBlock;
-import net.placemats.common.block.InvisibleMatBlock;
-import net.placemats.common.block.PlacementRange;
 import net.placemats.common.data.PlaceMatTags;
 import net.placemats.common.data.resource.DefinitionManager;
 import net.placemats.common.simulation.SimulatedBlockHelper;
@@ -98,6 +95,131 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
     @Getter
     @Nullable
     private UUID lockedBy = null;
+    @Nullable
+    private VoxelShape cachedDynamicShape = null;
+    @Nullable
+    private BlockState cachedShapeState = null;
+
+    /**
+     * Invalidates the cached dynamic shape of the place mat block entity.
+     */
+    public void invalidateDynamicShape() {
+        this.cachedDynamicShape = null;
+        this.cachedShapeState = null;
+    }
+
+    /**
+     * Accesses the cached dynamic shape of the place mat block entity.
+     * @param state The block state of the place mat.
+     * @param baseShape The base shape of the place mat.
+     * @param includeAllItems Whether to include all items in the shape computation.
+     * @param rotateZones Whether to rotate the zones.
+     * @return The cached dynamic shape of the place mat.
+     */
+    public VoxelShape getOrComputeDynamicShape(BlockState state, VoxelShape baseShape, boolean includeAllItems, boolean rotateZones) {
+        if (this.cachedDynamicShape != null && this.cachedShapeState == state) {
+            return this.cachedDynamicShape;
+        }
+        this.cachedShapeState = state;
+        this.cachedDynamicShape = computeClusteredShape(state, baseShape, includeAllItems, rotateZones);
+        return this.cachedDynamicShape;
+    }
+
+    /**
+     * Computes the clustered shape of the place mat block entity using {@link #mergeBoxes(List, int, double)}.
+     * @param state The block state of the place mat.
+     * @param baseShape The base shape of the place mat.
+     * @param includeAllItems Whether to include all items in the shape computation.
+     * @param rotateZones Whether to rotate the zones.
+     * @return The clustered shape of the place mat.
+     */
+    public VoxelShape computeClusteredShape(BlockState state, VoxelShape baseShape, boolean includeAllItems, boolean rotateZones) {
+        if (placedItems.isEmpty()) {
+            return baseShape;
+        }
+
+        Direction facing = state.hasProperty(PlaceMatCardinalBlock.FACING)
+                ? state.getValue(PlaceMatCardinalBlock.FACING)
+                : Direction.NORTH;
+
+        List<AABB> boxes = new ArrayList<>(placedItems.size());
+        for (PlacedItem item : placedItems) {
+            if (!includeAllItems) {
+                PlacementRange range = getRangeForItem(item);
+                if (range == null || !range.dynamicItemShape()) {
+                    continue;
+                }
+            }
+            AABB box = item.getLogicalBox();
+            if (rotateZones && facing != Direction.NORTH) {
+                box = PlaceMatShapeHelper.rotateAABB(facing, box);
+            }
+            boxes.add(box);
+        }
+
+        if (boxes.isEmpty()) {
+            return baseShape;
+        }
+
+        List<AABB> merged = mergeBoxes(boxes, 8, 0.015);
+
+        VoxelShape combined = baseShape;
+        for (AABB box : merged) {
+            combined = Shapes.joinUnoptimized(combined, Shapes.create(box), BooleanOp.OR);
+        }
+        return combined.optimize();
+    }
+
+    /**
+     * Merges a list of AABBs into a smaller number of AABBs, while minimizing the total volume of the merged boxes.
+     * @param input The list of AABBs to merge.
+     * @param maxBoxes The maximum number of AABBs to merge into.
+     * @param maxAddedVolume The maximum volume that can be added to the total volume of the merged boxes.
+     * @return The merged list of AABBs.
+     */
+    @SuppressWarnings("SameParameterValue")
+    public static List<AABB> mergeBoxes(List<AABB> input, int maxBoxes, double maxAddedVolume) {
+        List<AABB> clusters = new ArrayList<>(input);
+
+        while (clusters.size() > 1) {
+            int bestI = -1;
+            int bestJ = -1;
+            double bestWaste = Double.MAX_VALUE;
+            AABB bestUnion = null;
+
+            for (int i = 0; i < clusters.size(); i++) {
+                AABB a = clusters.get(i);
+                double volA = boxVolume(a);
+                for (int j = i + 1; j < clusters.size(); j++) {
+                    AABB b = clusters.get(j);
+                    AABB union = a.minmax(b);
+                    double waste = boxVolume(union) - Math.max(volA, boxVolume(b));
+                    if (waste < bestWaste) {
+                        bestWaste = waste;
+                        bestI = i;
+                        bestJ = j;
+                        bestUnion = union;
+                    }
+                }
+            }
+
+            if (clusters.size() <= maxBoxes && bestWaste > maxAddedVolume) {
+                break;
+            }
+            if (bestI == -1) {
+                break;
+            }
+
+            clusters.set(bestI, bestUnion);
+            clusters.remove(bestJ);
+        }
+
+        return clusters;
+    }
+
+    private static double boxVolume(AABB b) {
+        return Math.max(0, b.maxX - b.minX) * Math.max(0, b.maxY - b.minY) * Math.max(0, b.maxZ - b.minZ);
+    }
 
     public LockType getLockType() {
         return PlaceMatBlock.getLockType(getBlockState());
@@ -469,6 +591,9 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
                 }
                 return false;
             }
+            if (getBlockState().getBlock() instanceof PlaceMatBlock pmb) {
+                return fitsSizeAndWeight(pmb, null, stack);
+            }
             return true;
         }
     });
@@ -503,8 +628,10 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
      */
     public void updateTargetHeights() {
         int n = placedItems.size();
-        if (n == 0)
+        if (n == 0) {
+            invalidateDynamicShape();
             return;
+        }
 
         List<Integer> sortedIndices = new ArrayList<>();
         for (int i = 0; i < n; i++)
@@ -560,6 +687,7 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
         for (int i = 0; i < n; i++) {
             placedItems.get(i).targetHeight = results[i];
         }
+        invalidateDynamicShape();
     }
 
     /**
@@ -635,6 +763,9 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
         }
 
         PlaceMatBlock pmb = getBlockState().getBlock() instanceof PlaceMatBlock ? (PlaceMatBlock) getBlockState().getBlock() : null;
+        if (!fitsSizeAndWeight(pmb, targetRange, stack)) {
+            return false;
+        }
         if (targetRange != null) {
             TagKey<Item> whitelist = targetRange.whitelistTag();
             if (whitelist != null && !stack.is(whitelist)) {
@@ -894,7 +1025,16 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
             return false;
         if (range.insertionDisabled())
             return false;
+        if (!fitsSizeAndWeight(pmb, range, stack))
+            return false;
         return range.whitelistTag() == null || stack.is(range.whitelistTag());
+    }
+
+    private static boolean fitsSizeAndWeight(@Nullable PlaceMatBlock pmb, @Nullable PlacementRange range, ItemStack stack) {
+        if (pmb != null && !TFCCompat.INSTANCE.fitsSizeAndWeight(stack, pmb.getMaxItemSize(), pmb.getMaxItemWeight())) {
+            return false;
+        }
+        return range == null || TFCCompat.INSTANCE.fitsSizeAndWeight(stack, range.getMaxItemSize(), range.getMaxItemWeight());
     }
 
     /**
@@ -1191,6 +1331,7 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
                 }
             }
             placedItems.clear();
+            invalidateDynamicShape();
         }
     }
 

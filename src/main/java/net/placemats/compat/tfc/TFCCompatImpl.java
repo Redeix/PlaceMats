@@ -11,14 +11,22 @@ import net.dries007.tfc.common.capabilities.food.FoodTrait;
 import net.dries007.tfc.common.capabilities.food.IFood;
 import net.dries007.tfc.common.capabilities.food.Nutrient;
 import net.dries007.tfc.common.capabilities.food.TFCFoodData;
+import net.dries007.tfc.common.capabilities.size.IItemSize;
+import net.dries007.tfc.common.capabilities.size.ItemSizeManager;
+import net.dries007.tfc.common.capabilities.size.Size;
+import net.dries007.tfc.common.capabilities.size.Weight;
 import net.dries007.tfc.common.items.FluidContainerItem;
 import net.dries007.tfc.common.recipes.RecipeHelpers;
 import net.dries007.tfc.config.TFCConfig;
 import net.dries007.tfc.util.Helpers;
+import net.dries007.tfc.util.Metal;
 import net.dries007.tfc.util.calendar.Calendars;
 import net.dries007.tfc.util.calendar.ICalendar;
 import net.dries007.tfc.util.climate.Climate;
 import net.dries007.tfc.common.recipes.outputs.ItemStackProvider;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 
@@ -40,6 +48,7 @@ import net.minecraft.world.entity.player.StackedContents;
 import net.minecraft.client.gui.screens.Screen;
 import net.placemats.common.block.InvisibleMatBlock;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class TFCCompatImpl implements TFCCompat {
 
@@ -322,6 +331,48 @@ public class TFCCompatImpl implements TFCCompat {
     @Override
     public long getTicksInDay() {
         return ICalendar.TICKS_IN_DAY;
+    }
+
+    @Override
+    public boolean fitsSizeAndWeight(ItemStack stack, @Nullable TFCItemSize maxSize, @Nullable TFCItemWeight maxWeight) {
+        if (stack.isEmpty() || (maxSize == null && maxWeight == null)) {
+            return true;
+        }
+        IItemSize itemSize = ItemSizeManager.get(stack);
+        if (maxSize != null) {
+            Size tfcMaxSize = Size.valueOf(maxSize.ordinal());
+            if (!itemSize.getSize(stack).isEqualOrSmallerThan(tfcMaxSize)) {
+                return false;
+            }
+        }
+        if (maxWeight != null) {
+            Weight tfcMaxWeight = Weight.valueOf(maxWeight.ordinal());
+            return itemSize.getWeight(stack).ordinal() <= tfcMaxWeight.ordinal();
+        }
+        return true;
+    }
+
+    @Override
+    public boolean isIngot(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        TagKey<Item> ingotPileTag = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("tfc", "pileable_ingots"));
+        return stack.is(ingotPileTag);
+    }
+
+    @Override
+    public boolean isDoubleIngot(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        TagKey<Item> doubleIngotPileTag = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("tfc", "pileable_double_ingots"));
+        return stack.is(doubleIngotPileTag);
+    }
+
+    @Override
+    public boolean isValidIngot(ItemStack stack) {
+        return stack != null && !stack.isEmpty() && Metal.getFromIngot(stack) != null;
     }
 
     private static class SimulatedCraftingContainer implements CraftingContainer {

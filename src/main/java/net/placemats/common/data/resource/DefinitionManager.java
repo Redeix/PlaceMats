@@ -12,13 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 import net.minecraft.server.packs.resources.Resource;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.LingeringPotionItem;
-import net.minecraft.world.item.MilkBucketItem;
-import net.minecraft.world.item.PotionItem;
-import net.minecraft.world.item.SplashPotionItem;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.fml.util.thread.EffectiveSide;
 import net.minecraftforge.server.ServerLifecycleHooks;
@@ -109,18 +103,36 @@ public class DefinitionManager extends SimpleJsonResourceReloadListener {
         return def;
     }
 
+    public static PlaceMatDefinition getDefinition(ItemStack stack) {
+        Item item = stack.getItem();
+        PlaceMatDefinition def = getDefinitionsMapInternal().get(item);
+        if (def == null) {
+            var tagMap = getTagDefinitionsMapInternal();
+            for (var entry : tagMap.entrySet()) {
+                if (item.builtInRegistryHolder().is(entry.getKey())) {
+                    def = entry.getValue();
+                    break;
+                }
+            }
+        }
+        if (def == null) {
+            def = PlaceMatDefinition.DEFAULT(stack);
+        }
+        return def;
+    }
+
     public static PlaceMatDefinition getEffectiveDefinition(ItemStack stack, @Nullable BlockState state, @Nullable PlacementRange range) {
         return getEffectiveDefinition(stack, state, range, null);
     }
 
     public static PlaceMatDefinition getEffectiveDefinition(ItemStack stack, @Nullable BlockState state, @Nullable PlacementRange range, @Nullable BlockState simulatedState) {
-        PlaceMatDefinition def = getDefinition(stack.getItem());
+        PlaceMatDefinition def = getDefinition(stack);
         ConditionContext context = ConditionContext.of(stack, state, range, simulatedState);
         return def.resolve(context);
     }
 
     public static PlaceMatDefinition getEffectiveDefinition(ItemStack stack, @Nullable BlockState state, @Nullable PlacementRange range, int rangeIndex) {
-        PlaceMatDefinition def = getDefinition(stack.getItem());
+        PlaceMatDefinition def = getDefinition(stack);
         ConditionContext context = ConditionContext.of(stack, state, range, rangeIndex);
         return def.resolve(context);
     }
@@ -152,10 +164,7 @@ public class DefinitionManager extends SimpleJsonResourceReloadListener {
 
     public static void registerModels(ResourceManager resourceManager, Consumer<ResourceLocation> consumer) {
         postKjsEvent();
-        consumer.accept(PlaceMatDefinition.DEFAULT_BUCKET_MODEL);
-        consumer.accept(PlaceMatDefinition.DEFAULT_POTION_MODEL);
-        consumer.accept(PlaceMatDefinition.DEFAULT_SPLASH_POTION_MODEL);
-        consumer.accept(PlaceMatDefinition.DEFAULT_LINGERING_POTION_MODEL);
+        DefaultPlaceMatDefinitions.registerModels(consumer);
         getDefinitionsMapInternal().values().forEach(def -> collectDefinitionModels(def, consumer));
         getTagDefinitionsMapInternal().values().forEach(def -> collectDefinitionModels(def, consumer));
 
@@ -173,10 +182,10 @@ public class DefinitionManager extends SimpleJsonResourceReloadListener {
     }
 
     private static void collectDefinitionModels(PlaceMatDefinition def, Consumer<ResourceLocation> consumer) {
-        if (def.model() != null) {
+        if (def.model() != null && DefaultPlaceMatDefinitions.isNotVirtualModel(def.model())) {
             consumer.accept(def.model());
         }
-        if (def.modelRotten() != null) {
+        if (def.modelRotten() != null && DefaultPlaceMatDefinitions.isNotVirtualModel(def.modelRotten())) {
             consumer.accept(def.modelRotten());
         }
         for (PlaceMatConditionDefinition condDef : def.conditions()) {
@@ -185,7 +194,7 @@ public class DefinitionManager extends SimpleJsonResourceReloadListener {
     }
 
     private static void collectConditionModels(PlaceMatConditionDefinition condDef, Consumer<ResourceLocation> consumer) {
-        if (condDef.model() != null) {
+        if (condDef.model() != null && DefaultPlaceMatDefinitions.isNotVirtualModel(condDef.model())) {
             consumer.accept(condDef.model());
         }
         for (PlaceMatConditionDefinition child : condDef.conditions()) {
@@ -205,11 +214,15 @@ public class DefinitionManager extends SimpleJsonResourceReloadListener {
     private static void collectJsonModels(JsonObject json, Consumer<ResourceLocation> consumer) {
         if (json.has("model")) {
             ResourceLocation loc = ResourceLocation.parse(json.get("model").getAsString());
-            consumer.accept(loc);
+            if (DefaultPlaceMatDefinitions.isNotVirtualModel(loc)) {
+                consumer.accept(loc);
+            }
         }
         if (json.has("model_rotten")) {
             ResourceLocation loc = ResourceLocation.parse(json.get("model_rotten").getAsString());
-            consumer.accept(loc);
+            if (DefaultPlaceMatDefinitions.isNotVirtualModel(loc)) {
+                consumer.accept(loc);
+            }
         }
         if (json.has("conditions") && json.get("conditions").isJsonArray()) {
             for (JsonElement el : json.getAsJsonArray("conditions")) {
@@ -630,80 +643,12 @@ public class DefinitionManager extends SimpleJsonResourceReloadListener {
             this(size, model, modelRotten, scale, flat, itemHeight, stackable, allowsStackingOnTop, 64, false, fluidTextureIndex, tintColors, pos, rot, false, false, false, null, conditions);
         }
 
-        private static final ResourceLocation DEFAULT_BUCKET_MODEL = ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID, "render/minecraft/iron_bucket");
-        private static final PlaceMatDefinition DEFAULT_BUCKET = new PlaceMatDefinition(
-                new Vec2(5 / 16f, 5 / 16f),
-                DEFAULT_BUCKET_MODEL,
-                null,
-                1f,
-                false,
-                6 / 16f,
-                true,
-                true,
-                1,
-                false,
-                "1",
-                Map.of(),
-                new Vector3f(0, -0.26f, 0.075f),
-                null,
-                false,
-                false,
-                false,
-                null,
-                List.of()
-        );
-
-        private static final ResourceLocation DEFAULT_POTION_MODEL = ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID, "render/bottles/potionpotion_bottle");
-        private static final ResourceLocation DEFAULT_SPLASH_POTION_MODEL = ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID, "render/bottles/splashsplash_bottle");
-        private static final ResourceLocation DEFAULT_LINGERING_POTION_MODEL = ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID, "render/bottles/lingeringlingering_bottle");
-        private static final PlaceMatDefinition DEFAULT_POTION = createDefaultPotion(DEFAULT_POTION_MODEL);
-        private static final PlaceMatDefinition DEFAULT_SPLASH_POTION = createDefaultPotion(DEFAULT_SPLASH_POTION_MODEL);
-        private static final PlaceMatDefinition DEFAULT_LINGERING_POTION = createDefaultPotion(DEFAULT_LINGERING_POTION_MODEL);
-
-        private static PlaceMatDefinition createDefaultPotion(ResourceLocation model) {
-            return new PlaceMatDefinition(
-                    new Vec2(3 / 16f, 3 / 16f),
-                    model,
-                    null,
-                    1.2f,
-                    false,
-                    0.24f,
-                    true,
-                    true,
-                    1,
-                    false,
-                    null,
-                    Map.of(),
-                    null,
-                    null,
-                    false,
-                    false,
-                    false,
-                    null,
-                    List.of()
-            );
+        public static PlaceMatDefinition DEFAULT(Item item) {
+            return DefaultPlaceMatDefinitions.get(item);
         }
 
-        public static PlaceMatDefinition DEFAULT(Item item) {
-            if (item instanceof BucketItem || item instanceof MilkBucketItem) {
-                return DEFAULT_BUCKET;
-            }
-            if (item instanceof LingeringPotionItem) {
-                return DEFAULT_LINGERING_POTION;
-            }
-            if (item instanceof SplashPotionItem) {
-                return DEFAULT_SPLASH_POTION;
-            }
-            if (item instanceof PotionItem) {
-                return DEFAULT_POTION;
-            }
-            boolean isBlock = item instanceof BlockItem;
-            // Generic render food as items.
-            boolean isFood = item.isEdible();
-            boolean flat = !isBlock || isFood;
-            float scale = flat ? 0.375f : 0.5f;
-            float size = flat ? 0.1875f : 0.25f;
-            return new PlaceMatDefinition(new Vec2(size, size), null, null, scale, flat, null, true, true, 64, false, null, Map.of(), null, null, false, false, false, null, List.of());
+        public static PlaceMatDefinition DEFAULT(ItemStack stack) {
+            return DefaultPlaceMatDefinitions.get(stack);
         }
 
         public float getItemHeight() {

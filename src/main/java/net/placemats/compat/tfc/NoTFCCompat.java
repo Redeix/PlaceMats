@@ -22,6 +22,7 @@ import net.placemats.common.block.PlaceMatStairsBlock;
 import net.placemats.common.block.PlaceMatTableBlock;
 import net.placemats.common.block.PlaceMatTallTableBlock;
 import net.placemats.common.block.InvisibleMatBlock;
+import org.jetbrains.annotations.Nullable;
 
 public class NoTFCCompat implements TFCCompat {
     @Override public boolean eatCakeSlice(Player player, BlockState state, int defaultNutrition, float defaultSaturation) { return false; }
@@ -79,5 +80,17 @@ public class NoTFCCompat implements TFCCompat {
     }
     @Override public long getTicksInDay() {
         return 24000L;
+    }
+    @Override public boolean fitsSizeAndWeight(ItemStack stack, @Nullable TFCItemSize maxSize, @Nullable TFCItemWeight maxWeight) {
+        return true;
+    }
+    @Override public boolean isIngot(ItemStack stack) {
+        return false;
+    }
+    @Override public boolean isDoubleIngot(ItemStack stack) {
+        return false;
+    }
+    @Override public boolean isValidIngot(ItemStack stack) {
+        return false;
     }
 }

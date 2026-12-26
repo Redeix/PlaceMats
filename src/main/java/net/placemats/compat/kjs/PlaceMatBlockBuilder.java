@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -26,6 +27,8 @@ import net.placemats.common.block.PlaceMatBlock;
 import net.placemats.common.block.PlacementRange;
 import net.placemats.common.data.PlaceMatBlockEntities;
 import net.placemats.compat.tfc.TFCCompat;
+import net.placemats.compat.tfc.TFCItemSize;
+import net.placemats.compat.tfc.TFCItemWeight;
 
 @SuppressWarnings({"unused", "unchecked"})
 public class PlaceMatBlockBuilder extends PlaceMatBlockBuilders {
@@ -34,6 +37,8 @@ public class PlaceMatBlockBuilder extends PlaceMatBlockBuilders {
     private boolean disableExtraction = false;
     private boolean disableInsertion = false;
     private int maxStackSize = 64;
+    private Supplier<TFCItemSize> maxItemSize = () -> null;
+    private Supplier<TFCItemWeight> maxItemWeight = () -> null;
     private boolean cardinal = false;
     private boolean isTable = false;
     private boolean disableLayFlat = false;
@@ -78,6 +83,42 @@ public class PlaceMatBlockBuilder extends PlaceMatBlockBuilders {
     public PlaceMatBlockBuilder maxStackSize(int size) {
         this.maxStackSize = size;
         return this;
+    }
+
+    @Info("Sets the maximum TFC item size allowed in this block. ('TINY', 'SMALL', 'NORMAL', 'LARGE', 'VERY_LARGE', 'HUGE')")
+    public PlaceMatBlockBuilder maxItemSize(Object size) {
+        this.maxItemSize = resolveSizeSupplier(size);
+        return this;
+    }
+
+    @Info("Sets the maximum TFC item weight allowed in this block. ('VERY_LIGHT', 'LIGHT', 'MEDIUM', 'HEAVY', 'VERY_HEAVY')")
+    public PlaceMatBlockBuilder maxItemWeight(Object weight) {
+        this.maxItemWeight = resolveWeightSupplier(weight);
+        return this;
+    }
+
+    private static Supplier<TFCItemSize> resolveSizeSupplier(Object size) {
+        if (size instanceof Supplier<?> supplier) {
+            return () -> {
+                Object val = supplier.get();
+                if (val instanceof TFCItemSize s) return s;
+                return val != null ? TFCItemSize.fromString(val.toString()) : null;
+            };
+        }
+        TFCItemSize parsed = size instanceof TFCItemSize s ? s : (size != null ? TFCItemSize.fromString(size.toString()) : null);
+        return () -> parsed;
+    }
+
+    private static Supplier<TFCItemWeight> resolveWeightSupplier(Object weight) {
+        if (weight instanceof Supplier<?> supplier) {
+            return () -> {
+                Object val = supplier.get();
+                if (val instanceof TFCItemWeight w) return w;
+                return val != null ? TFCItemWeight.fromString(val.toString()) : null;
+            };
+        }
+        TFCItemWeight parsed = weight instanceof TFCItemWeight w ? w : (weight != null ? TFCItemWeight.fromString(weight.toString()) : null);
+        return () -> parsed;
     }
 
     @Info("Sets if the block can rotate in the cardinal directions. (boolean)")
@@ -435,6 +476,8 @@ public class PlaceMatBlockBuilder extends PlaceMatBlockBuilders {
                 : (PlaceMatBlock) TFCCompat.INSTANCE.createPlaceMatBlock(createProperties(), cardinal);
         block.containerSize(containerSize);
         block.maxStackSize(maxStackSize);
+        block.maxItemSize(maxItemSize);
+        block.maxItemWeight(maxItemWeight);
         if (disableExtraction) {
             block.disableExtraction();
         }
@@ -494,6 +537,8 @@ public class PlaceMatBlockBuilder extends PlaceMatBlockBuilders {
         private boolean disableExtraction = false;
         private boolean disableInsertion = false;
         private int maxStackSize = 64;
+        private Supplier<TFCItemSize> maxItemSize = null;
+        private Supplier<TFCItemWeight> maxItemWeight = null;
         private ResourceLocation foodTrait = null;
         private TagKey<Item> whitelistTag = null;
         private boolean restricted = false;
@@ -622,6 +667,18 @@ public class PlaceMatBlockBuilder extends PlaceMatBlockBuilders {
             return this;
         }
 
+        @Info("Sets the maximum TFC item size allowed in this range. ('TINY', 'SMALL', 'NORMAL', 'LARGE', 'VERY_LARGE', 'HUGE')")
+        public PlacementRangeBuilder maxItemSize(Object size) {
+            this.maxItemSize = resolveSizeSupplier(size);
+            return this;
+        }
+
+        @Info("Sets the maximum TFC item weight allowed in this range. ('VERY_LIGHT', 'LIGHT', 'MEDIUM', 'HEAVY', 'VERY_HEAVY')")
+        public PlacementRangeBuilder maxItemWeight(Object weight) {
+            this.maxItemWeight = resolveWeightSupplier(weight);
+            return this;
+        }
+
         @Info("Applies a food trait to all items in this range. (String or ResourceLocation)")
         public PlacementRangeBuilder addFoodTrait(Object trait) {
             this.foodTrait = trait instanceof ResourceLocation rl ? rl : ResourceLocation.tryParse(trait.toString());
@@ -726,7 +783,9 @@ public class PlaceMatBlockBuilder extends PlaceMatBlockBuilders {
                     defaultRoll,
                     defaultElevation,
                     chair,
-                    dynamicItemShape);
+                    dynamicItemShape,
+                    maxItemSize,
+                    maxItemWeight);
         }
     }
 }

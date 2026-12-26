@@ -1,6 +1,7 @@
 package net.placemats.common.block;
 
 import java.util.UUID;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -15,6 +16,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.placemats.compat.tfc.TFCItemSize;
+import net.placemats.compat.tfc.TFCItemWeight;
 
 /**
  * Definition record describing a placement zone.
@@ -41,6 +44,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * @param defaultElevation Default elevation for placed items.
  * @param chair Whether this placement range is a chair zone that allows players to sit.
  * @param dynamicItemShape Whether placed items in this zone dynamically expand the block's shape.
+ * @param maxItemSizeSupplier Optional supplier for maximum TFC item size allowed in this zone.
+ * @param maxItemWeightSupplier Optional supplier for maximum TFC item weight allowed in this zone.
  */
 @SuppressWarnings("unused")
 public record PlacementRange(
@@ -67,7 +72,37 @@ public record PlacementRange(
         float defaultRoll,
         float defaultElevation,
         boolean chair,
-        boolean dynamicItemShape) {
+        boolean dynamicItemShape,
+        @Nullable Supplier<TFCItemSize> maxItemSizeSupplier,
+        @Nullable Supplier<TFCItemWeight> maxItemWeightSupplier) {
+
+    public PlacementRange(
+            AABB box,
+            float maxHeight,
+            boolean rollDisabled,
+            boolean yawDisabled,
+            boolean pitchDisabled,
+            boolean elevationDisabled,
+            boolean stackingEnabled,
+            boolean collisionDisabled,
+            @Nullable TagKey<Item> whitelistTag,
+            boolean extractionDisabled,
+            boolean insertionDisabled,
+            int maxStackSize,
+            @Nullable ResourceLocation foodTrait,
+            boolean restricted,
+            boolean disableLayFlat,
+            boolean disableCustomModels,
+            boolean snapToCenter,
+            float scaleMultiplier,
+            float defaultYaw,
+            float defaultPitch,
+            float defaultRoll,
+            float defaultElevation,
+            boolean chair,
+            boolean dynamicItemShape) {
+        this(box, maxHeight, rollDisabled, yawDisabled, pitchDisabled, elevationDisabled, stackingEnabled, collisionDisabled, whitelistTag, extractionDisabled, insertionDisabled, maxStackSize, foodTrait, restricted, disableLayFlat, disableCustomModels, snapToCenter, scaleMultiplier, defaultYaw, defaultPitch, defaultRoll, defaultElevation, chair, dynamicItemShape, null, null);
+    }
 
     public PlacementRange(
             AABB box,
@@ -285,12 +320,38 @@ public record PlacementRange(
         return dynamicItemShape;
     }
 
+    @Nullable
+    public TFCItemSize getMaxItemSize() {
+        return maxItemSizeSupplier != null ? maxItemSizeSupplier.get() : null;
+    }
+
+    @Nullable
+    public TFCItemWeight getMaxItemWeight() {
+        return maxItemWeightSupplier != null ? maxItemWeightSupplier.get() : null;
+    }
+
+    public PlacementRange withMaxItemSize(@Nullable TFCItemSize maxItemSize) {
+        return withMaxItemSize(maxItemSize != null ? () -> maxItemSize : null);
+    }
+
+    public PlacementRange withMaxItemSize(@Nullable Supplier<TFCItemSize> maxItemSizeSupplier) {
+        return new PlacementRange(this.box, this.maxHeight, this.rollDisabled, this.yawDisabled, this.pitchDisabled, this.elevationDisabled, this.stackingEnabled, this.collisionDisabled, this.whitelistTag, this.extractionDisabled, this.insertionDisabled, this.maxStackSize, this.foodTrait, this.restricted, this.disableLayFlat, this.disableCustomModels, this.snapToCenter, this.scaleMultiplier, this.defaultYaw, this.defaultPitch, this.defaultRoll, this.defaultElevation, this.chair, this.dynamicItemShape, maxItemSizeSupplier, this.maxItemWeightSupplier);
+    }
+
+    public PlacementRange withMaxItemWeight(@Nullable TFCItemWeight maxItemWeight) {
+        return withMaxItemWeight(maxItemWeight != null ? () -> maxItemWeight : null);
+    }
+
+    public PlacementRange withMaxItemWeight(@Nullable Supplier<TFCItemWeight> maxItemWeightSupplier) {
+        return new PlacementRange(this.box, this.maxHeight, this.rollDisabled, this.yawDisabled, this.pitchDisabled, this.elevationDisabled, this.stackingEnabled, this.collisionDisabled, this.whitelistTag, this.extractionDisabled, this.insertionDisabled, this.maxStackSize, this.foodTrait, this.restricted, this.disableLayFlat, this.disableCustomModels, this.snapToCenter, this.scaleMultiplier, this.defaultYaw, this.defaultPitch, this.defaultRoll, this.defaultElevation, this.chair, this.dynamicItemShape, this.maxItemSizeSupplier, maxItemWeightSupplier);
+    }
+
     public PlacementRange withDynamicItemShape(boolean dynamicItemShape) {
-        return new PlacementRange(this.box, this.maxHeight, this.rollDisabled, this.yawDisabled, this.pitchDisabled, this.elevationDisabled, this.stackingEnabled, this.collisionDisabled, this.whitelistTag, this.extractionDisabled, this.insertionDisabled, this.maxStackSize, this.foodTrait, this.restricted, this.disableLayFlat, this.disableCustomModels, this.snapToCenter, this.scaleMultiplier, this.defaultYaw, this.defaultPitch, this.defaultRoll, this.defaultElevation, this.chair, dynamicItemShape);
+        return new PlacementRange(this.box, this.maxHeight, this.rollDisabled, this.yawDisabled, this.pitchDisabled, this.elevationDisabled, this.stackingEnabled, this.collisionDisabled, this.whitelistTag, this.extractionDisabled, this.insertionDisabled, this.maxStackSize, this.foodTrait, this.restricted, this.disableLayFlat, this.disableCustomModels, this.snapToCenter, this.scaleMultiplier, this.defaultYaw, this.defaultPitch, this.defaultRoll, this.defaultElevation, this.chair, dynamicItemShape, this.maxItemSizeSupplier, this.maxItemWeightSupplier);
     }
 
     public PlacementRange withBox(AABB newBox) {
-        return new PlacementRange(newBox, (float) newBox.maxY, this.rollDisabled, this.yawDisabled, this.pitchDisabled, this.elevationDisabled, this.stackingEnabled, this.collisionDisabled, this.whitelistTag, this.extractionDisabled, this.insertionDisabled, this.maxStackSize, this.foodTrait, this.restricted, this.disableLayFlat, this.disableCustomModels, this.snapToCenter, this.scaleMultiplier, this.defaultYaw, this.defaultPitch, this.defaultRoll, this.defaultElevation, this.chair, this.dynamicItemShape);
+        return new PlacementRange(newBox, (float) newBox.maxY, this.rollDisabled, this.yawDisabled, this.pitchDisabled, this.elevationDisabled, this.stackingEnabled, this.collisionDisabled, this.whitelistTag, this.extractionDisabled, this.insertionDisabled, this.maxStackSize, this.foodTrait, this.restricted, this.disableLayFlat, this.disableCustomModels, this.snapToCenter, this.scaleMultiplier, this.defaultYaw, this.defaultPitch, this.defaultRoll, this.defaultElevation, this.chair, this.dynamicItemShape, this.maxItemSizeSupplier, this.maxItemWeightSupplier);
     }
 
     public PlacementRange withBox(VoxelShape newShape) {
@@ -298,11 +359,11 @@ public record PlacementRange(
     }
 
     public PlacementRange withMaxHeight(float newMaxHeight) {
-        return new PlacementRange(this.box, newMaxHeight, this.rollDisabled, this.yawDisabled, this.pitchDisabled, this.elevationDisabled, this.stackingEnabled, this.collisionDisabled, this.whitelistTag, this.extractionDisabled, this.insertionDisabled, this.maxStackSize, this.foodTrait, this.restricted, this.disableLayFlat, this.disableCustomModels, this.snapToCenter, this.scaleMultiplier, this.defaultYaw, this.defaultPitch, this.defaultRoll, this.defaultElevation, this.chair, this.dynamicItemShape);
+        return new PlacementRange(this.box, newMaxHeight, this.rollDisabled, this.yawDisabled, this.pitchDisabled, this.elevationDisabled, this.stackingEnabled, this.collisionDisabled, this.whitelistTag, this.extractionDisabled, this.insertionDisabled, this.maxStackSize, this.foodTrait, this.restricted, this.disableLayFlat, this.disableCustomModels, this.snapToCenter, this.scaleMultiplier, this.defaultYaw, this.defaultPitch, this.defaultRoll, this.defaultElevation, this.chair, this.dynamicItemShape, this.maxItemSizeSupplier, this.maxItemWeightSupplier);
     }
 
     public PlacementRange withBoxAndHeight(AABB newBox, float newMaxHeight) {
-        return new PlacementRange(newBox, newMaxHeight, this.rollDisabled, this.yawDisabled, this.pitchDisabled, this.elevationDisabled, this.stackingEnabled, this.collisionDisabled, this.whitelistTag, this.extractionDisabled, this.insertionDisabled, this.maxStackSize, this.foodTrait, this.restricted, this.disableLayFlat, this.disableCustomModels, this.snapToCenter, this.scaleMultiplier, this.defaultYaw, this.defaultPitch, this.defaultRoll, this.defaultElevation, this.chair, this.dynamicItemShape);
+        return new PlacementRange(newBox, newMaxHeight, this.rollDisabled, this.yawDisabled, this.pitchDisabled, this.elevationDisabled, this.stackingEnabled, this.collisionDisabled, this.whitelistTag, this.extractionDisabled, this.insertionDisabled, this.maxStackSize, this.foodTrait, this.restricted, this.disableLayFlat, this.disableCustomModels, this.snapToCenter, this.scaleMultiplier, this.defaultYaw, this.defaultPitch, this.defaultRoll, this.defaultElevation, this.chair, this.dynamicItemShape, this.maxItemSizeSupplier, this.maxItemWeightSupplier);
     }
 
     public PlacementRange withBoxAndHeight(VoxelShape newShape, float newMaxHeight) {

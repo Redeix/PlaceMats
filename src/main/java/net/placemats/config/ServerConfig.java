@@ -1,6 +1,8 @@
 package net.placemats.config;
 
 import net.minecraftforge.common.ForgeConfigSpec;
+import net.placemats.compat.tfc.TFCItemSize;
+import net.placemats.compat.tfc.TFCItemWeight;
 
 public class ServerConfig  {
 
@@ -16,6 +18,17 @@ public class ServerConfig  {
     public final ForgeConfigSpec.IntValue coffeeTableStackSize;
     public final ForgeConfigSpec.IntValue diningTableSlots;
     public final ForgeConfigSpec.IntValue diningTableStackSize;
+
+    public final ForgeConfigSpec.EnumValue<TFCItemSize> storageRackMaxSize;
+    public final ForgeConfigSpec.EnumValue<TFCItemWeight> storageRackMaxWeight;
+    public final ForgeConfigSpec.EnumValue<TFCItemSize> largeShelfMaxSize;
+    public final ForgeConfigSpec.EnumValue<TFCItemWeight> largeShelfMaxWeight;
+    public final ForgeConfigSpec.EnumValue<TFCItemSize> doubleShelfMaxSize;
+    public final ForgeConfigSpec.EnumValue<TFCItemWeight> doubleShelfMaxWeight;
+    public final ForgeConfigSpec.EnumValue<TFCItemSize> coffeeTableMaxSize;
+    public final ForgeConfigSpec.EnumValue<TFCItemWeight> coffeeTableMaxWeight;
+    public final ForgeConfigSpec.EnumValue<TFCItemSize> diningTableMaxSize;
+    public final ForgeConfigSpec.EnumValue<TFCItemWeight> diningTableMaxWeight;
 
     ServerConfig(ForgeConfigSpec.Builder builder) {
 
@@ -55,6 +68,38 @@ public class ServerConfig  {
         diningTableStackSize = builder
                 .comment("\nMax stack size allowed in a dining table slot. (Default: 64)")
                 .defineInRange("Dining Table Stack Size", 64, 1, 64);
+
+        builder.pop().push("TFC Size & Weight Limits (If TerraFirmaCraft is installed)");
+        storageRackMaxSize = builder
+                .comment("\nMaximum TFC item size allowed in a storage rack. (Default: HUGE)")
+                .defineEnum("Storage Rack Max Size", TFCItemSize.HUGE);
+        storageRackMaxWeight = builder
+                .comment("\nMaximum TFC item weight allowed in a storage rack. (Default: VERY_HEAVY)")
+                .defineEnum("Storage Rack Max Weight", TFCItemWeight.VERY_HEAVY);
+        largeShelfMaxSize = builder
+                .comment("\nMaximum TFC item size allowed in a large shelf. (Default: HUGE)")
+                .defineEnum("Large Shelf Max Size", TFCItemSize.HUGE);
+        largeShelfMaxWeight = builder
+                .comment("\nMaximum TFC item weight allowed in a large shelf. (Default: VERY_HEAVY)")
+                .defineEnum("Large Shelf Max Weight", TFCItemWeight.VERY_HEAVY);
+        doubleShelfMaxSize = builder
+                .comment("\nMaximum TFC item size allowed in a double shelf. (Default: HUGE)")
+                .defineEnum("Double Shelf Max Size", TFCItemSize.HUGE);
+        doubleShelfMaxWeight = builder
+                .comment("\nMaximum TFC item weight allowed in a double shelf. (Default: VERY_HEAVY)")
+                .defineEnum("Double Shelf Max Weight", TFCItemWeight.VERY_HEAVY);
+        coffeeTableMaxSize = builder
+                .comment("\nMaximum TFC item size allowed on a coffee table. (Default: HUGE)")
+                .defineEnum("Coffee Table Max Size", TFCItemSize.HUGE);
+        coffeeTableMaxWeight = builder
+                .comment("\nMaximum TFC item weight allowed on a coffee table. (Default: VERY_HEAVY)")
+                .defineEnum("Coffee Table Max Weight", TFCItemWeight.VERY_HEAVY);
+        diningTableMaxSize = builder
+                .comment("\nMaximum TFC item size allowed on a dining table. (Default: HUGE)")
+                .defineEnum("Dining Table Max Size", TFCItemSize.HUGE);
+        diningTableMaxWeight = builder
+                .comment("\nMaximum TFC item weight allowed on a dining table. (Default: VERY_HEAVY)")
+                .defineEnum("Dining Table Max Weight", TFCItemWeight.VERY_HEAVY);
         builder.pop();
     }
 }

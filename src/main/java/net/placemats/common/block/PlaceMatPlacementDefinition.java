@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 
 import lombok.AccessLevel;
 import org.jetbrains.annotations.Nullable;
@@ -17,6 +18,8 @@ import lombok.Getter;
 import lombok.Setter;
 import net.placemats.common.block.IPlacementRangeProvider.RangeAdjuster;
 import net.placemats.common.block.IPlacementRangeProvider.StatePlacementRange;
+import net.placemats.compat.tfc.TFCItemSize;
+import net.placemats.compat.tfc.TFCItemWeight;
 
 /**
  * Definition holding placement ranges, transformations, state ranges, and placement configurations.
@@ -31,6 +34,12 @@ public class PlaceMatPlacementDefinition {
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     private IntSupplier maxStackSize = () -> 64;
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private Supplier<TFCItemSize> maxItemSize = () -> null;
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private Supplier<TFCItemWeight> maxItemWeight = () -> null;
 
     private final List<PlacementRange> placementRanges = new ArrayList<>();
     private final List<StatePlacementRange> statePlacementRanges = new ArrayList<>();
@@ -72,6 +81,32 @@ public class PlaceMatPlacementDefinition {
 
     public void setMaxStackSize(IntSupplier maxStackSizeSupplier) {
         this.maxStackSize = maxStackSizeSupplier;
+    }
+
+    @Nullable
+    public TFCItemSize getMaxItemSize() {
+        return this.maxItemSize.get();
+    }
+
+    public void setMaxItemSize(@Nullable TFCItemSize maxItemSize) {
+        this.maxItemSize = () -> maxItemSize;
+    }
+
+    public void setMaxItemSize(Supplier<TFCItemSize> maxItemSizeSupplier) {
+        this.maxItemSize = maxItemSizeSupplier;
+    }
+
+    @Nullable
+    public TFCItemWeight getMaxItemWeight() {
+        return this.maxItemWeight.get();
+    }
+
+    public void setMaxItemWeight(@Nullable TFCItemWeight maxItemWeight) {
+        this.maxItemWeight = () -> maxItemWeight;
+    }
+
+    public void setMaxItemWeight(Supplier<TFCItemWeight> maxItemWeightSupplier) {
+        this.maxItemWeight = maxItemWeightSupplier;
     }
 
     public int getNextRangeIndex() {

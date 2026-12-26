@@ -17,6 +17,7 @@ Both files should contain the exact same JSON. When using KubeJS (`PlaceMatsStar
 If an item has no explicit item or tag definition, `DefinitionManager` falls back to:
 - **Buckets (`BucketItem`, `MilkBucketItem`):** Shared 3D iron bucket model (`place_mats:render/minecraft/iron_bucket`) with `fluid_texture_index: "1"` and `max_stack_size: 1`.
 - **Potions (`PotionItem`, `SplashPotionItem`, `LingeringPotionItem`):** Shared bottle models with `max_stack_size: 1` and dynamic potion color tinting on tint index `1`.
+- **TFC Ingots & Double Ingots (when TerraFirmaCraft is loaded):** Items matching TFC's pile-able ingots tags automatically use TFC's `IngotPileBlockModel` or `DoubleIngotPileBlockModel`. If TFC is not loaded or the item does not match, it falls back to standard rendering.
 - **Other Items / Blocks:** Generic default sizing and flat/standing placement rules using the base item model.
 
 ---
@@ -101,6 +102,8 @@ PlaceMatsStartupEvents.placeMatDefinitions(event => {
 | `.pos(x, y, z)` | `float, float, float` | Sets manual model offsets (`1/16ths`). |
 | `.rot(roll, pitch, yaw)` / `.rotation(...)` | `float, float, float` | Sets manual model rotation offset in degrees. |
 | `.model(id)` | `string \| ResourceLocation` | Sets custom placed model (or parent model when using `.modelTexture`). |
+| `.tfcIngotModel()` | — | Uses TFC's `IngotPileBlockModel` when TFC is loaded and the item has the `#tfc:pileable_ingots` tag. |
+| `.tfcDoubleIngotModel()` | — | Uses TFC's `DoubleIngotPileBlockModel` when TFC is loaded and the item has the `#tfc:pileable_double_ingots` tag. |
 | `.modelRotten(id)` | `string \| ResourceLocation` | Sets custom model when item is rotten. |
 | `.modelTexture(layer, texture)` | `string, string` | Generates a child model in `assets/place_mats/models/place_mat_item/<path>.json` overriding `layer` with `texture`. |
 | `.modelRottenTexture(layer, texture)` | `string, string` | Same as `.modelTexture`, for the `_rotten` model variant. |

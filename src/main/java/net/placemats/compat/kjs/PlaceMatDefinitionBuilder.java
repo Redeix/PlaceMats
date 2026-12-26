@@ -20,6 +20,7 @@ import dev.latvian.mods.kubejs.generator.AssetJsonGenerator;
 import dev.latvian.mods.kubejs.generator.DataJsonGenerator;
 import dev.latvian.mods.kubejs.typings.Info;
 
+import net.placemats.common.data.resource.DefaultPlaceMatDefinitions;
 import net.placemats.common.data.resource.DefinitionManager;
 import net.placemats.common.datagen.definitions.Condition;
 import org.jetbrains.annotations.NotNull;
@@ -119,6 +120,18 @@ public class PlaceMatDefinitionBuilder {
     @Info("Sets the custom model for the item. (ResourceLocation)")
     public PlaceMatDefinitionBuilder model(Object model) {
         this.model = model == null ? null : ResourceLocation.parse(model.toString());
+        return this;
+    }
+
+    @Info("Uses TFC's ingot pile model when TFC is loaded and the item has the `#tfc:pileable_ingots` tag.")
+    public PlaceMatDefinitionBuilder tfcIngotModel() {
+        this.model = DefaultPlaceMatDefinitions.TFC_INGOT_MODEL;
+        return this;
+    }
+
+    @Info("Uses TFC's double ingot pile model when TFC is loaded and the item has the `#tfc:pileable_double_ingots` tag.")
+    public PlaceMatDefinitionBuilder tfcDoubleIngotModel() {
+        this.model = DefaultPlaceMatDefinitions.TFC_DOUBLE_INGOT_MODEL;
         return this;
     }
 

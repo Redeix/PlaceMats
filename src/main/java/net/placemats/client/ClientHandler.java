@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -16,6 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -29,8 +31,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.MovementInputUpdateEvent;
+import net.minecraftforge.client.event.RenderHighlightEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -238,6 +242,58 @@ public class ClientHandler {
             }
         }
         buffer.endBatch();
+    }
+
+    /**
+     * Hides dynamic placed item collision outlines but still allows vector intercepting.
+     */
+    @SubscribeEvent
+    public static void onRenderBlockHighlight(RenderHighlightEvent.Block event) {
+        Level level = Minecraft.getInstance().level;
+        if (level == null) return;
+
+        BlockPos pos = event.getTarget().getBlockPos();
+        BlockState state = level.getBlockState(pos);
+
+        if (state.getBlock() instanceof PlaceMatBlock pmb) {
+            event.setCanceled(true);
+
+            if (PlaceMatBlock.preventsOutlines(state)) {
+                return;
+            }
+
+            VoxelShape baseShape = pmb.getShape(state);
+            if (baseShape.isEmpty()) {
+                return;
+            }
+
+            Vec3 camPos = event.getCamera().getPosition();
+            VertexConsumer consumer = event.getMultiBufferSource().getBuffer(RenderType.lines());
+            PoseStack.Pose pose = event.getPoseStack().last();
+
+            double ox = pos.getX() - camPos.x;
+            double oy = pos.getY() - camPos.y;
+            double oz = pos.getZ() - camPos.z;
+
+            baseShape.forAllEdges((minX, minY, minZ, maxX, maxY, maxZ) -> {
+                float dx = (float) (maxX - minX);
+                float dy = (float) (maxY - minY);
+                float dz = (float) (maxZ - minZ);
+                float len = Mth.sqrt(dx * dx + dy * dy + dz * dz);
+                dx /= len;
+                dy /= len;
+                dz /= len;
+
+                consumer.vertex(pose.pose(), (float) (minX + ox), (float) (minY + oy), (float) (minZ + oz))
+                        .color(0.0F, 0.0F, 0.0F, 0.4F)
+                        .normal(pose.normal(), dx, dy, dz)
+                        .endVertex();
+                consumer.vertex(pose.pose(), (float) (maxX + ox), (float) (maxY + oy), (float) (maxZ + oz))
+                        .color(0.0F, 0.0F, 0.0F, 0.4F)
+                        .normal(pose.normal(), dx, dy, dz)
+                        .endVertex();
+            });
+        }
     }
 
     /**

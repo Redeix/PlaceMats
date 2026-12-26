@@ -14,6 +14,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import com.google.gson.JsonElement;
+import org.jetbrains.annotations.Nullable;
 
 public interface TFCCompat {
     TFCCompat INSTANCE = ModCompat.TFC_LOADED ? new TFCCompatImpl() : new NoTFCCompat();
@@ -49,4 +50,8 @@ public interface TFCCompat {
     long getCalendarTicks(Level level);
     Component getTimeDelta(Level level, long ticks);
     long getTicksInDay();
+    boolean fitsSizeAndWeight(ItemStack stack, @Nullable TFCItemSize maxSize, @Nullable TFCItemWeight maxWeight);
+    boolean isIngot(ItemStack stack);
+    boolean isDoubleIngot(ItemStack stack);
+    boolean isValidIngot(ItemStack stack);
 }
