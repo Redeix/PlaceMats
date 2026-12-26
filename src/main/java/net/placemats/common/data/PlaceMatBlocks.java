@@ -1,6 +1,5 @@
 package net.placemats.common.data;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -11,15 +10,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.state.properties.WoodType;
 
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.placemats.PlaceMatMain;
 import net.placemats.common.block.*;
 import net.placemats.common.sound.PlaceMatSoundTypes;
-import net.placemats.compat.tfc.TFCCompat;
+import net.placemats.config.PlaceMatConfig;
 
 import static net.minecraft.world.level.block.Block.box;
 import static net.placemats.common.data.resource.RegistryHelpers.*;
@@ -30,8 +27,10 @@ public final class PlaceMatBlocks {
     // Storage Rack
     public static final BlockEntry<PlaceMatCardinalBlock> STORAGE_RACK = PlaceMatRegistries.REGISTRATE.storageRack("storage_rack", true)
         .properties(p -> p.sound(SoundType.STONE).strength(2.0f).noOcclusion().isViewBlocking((state, level, pos) -> false))
+        .lang("Storage Rack [2-Layer]")
         .onRegister(block -> {
-            block.containerSize(18);
+            block.containerSize(PlaceMatConfig.SERVER.storageRackStackSize::get);
+            block.maxStackSize(PlaceMatConfig.SERVER.storageRackStackSize::get);
             block.disableZoneRotation();
             block.addRange(basicPlacementRange(box(0, 0, 0, 16, 7, 16), 7 / 16F));
             block.addRange(basicPlacementRange(box(0, 8, 0, 16, 15, 16), 15 / 16F));
@@ -62,6 +61,7 @@ public final class PlaceMatBlocks {
     // Ornate Shelf
     public static final BlockEntry<PlaceMatAttachedStairsBlock> ORNATE_SHELF = PlaceMatRegistries.REGISTRATE.floatingShelf("ornate_shelf")
         .properties(p -> p.sound(SoundType.STONE).strength(2.0f).noOcclusion().isViewBlocking((state, level, pos) -> false))
+        .lang("Large Shelf [Bracket]")
         .blockstate(attachedStairsBlockState(
             List.of(
                 new TextureConfig("0", ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID,"block/storage_rack_base"))),
@@ -69,7 +69,8 @@ public final class PlaceMatBlocks {
         ))
         .onRegister(block -> {
             block.collisionShape(Block.box(0, 0, 0, 16, 2, 16));
-            block.containerSize(18);
+            block.containerSize(PlaceMatConfig.SERVER.largeShelfSlots::get);
+            block.maxStackSize(PlaceMatConfig.SERVER.largeShelfStackSize::get);
             block.disableZoneRotation();
             block.addRange(basicPlacementRange(box(0, 2, 0, 16, 16, 16), 16 / 16F));
             block.dynamicBlock(2,
@@ -95,6 +96,7 @@ public final class PlaceMatBlocks {
     // Floating Shelf
     public static final BlockEntry<PlaceMatAttachedStairsBlock> FLOATING_SHELF = PlaceMatRegistries.REGISTRATE.floatingShelf("floating_shelf")
         .properties(p -> p.sound(SoundType.STONE).strength(2.0f).noOcclusion().isViewBlocking((state, level, pos) -> false))
+        .lang("Large Shelf [Beam]")
         .blockstate(attachedStairsBlockState(
             List.of(
                 new TextureConfig("0", ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID,"block/storage_rack_base")),
@@ -103,7 +105,8 @@ public final class PlaceMatBlocks {
         ))
         .onRegister(block -> {
             block.collisionShape(Block.box(0, 0, 0, 16, 2, 16));
-            block.containerSize(18);
+            block.containerSize(PlaceMatConfig.SERVER.largeShelfSlots::get);
+            block.maxStackSize(PlaceMatConfig.SERVER.largeShelfStackSize::get);
             block.disableZoneRotation();
             block.addRange(basicPlacementRange(box(0, 2, 0, 16, 16, 16), 16 / 16F));
             block.dynamicBlock(2,
@@ -129,13 +132,15 @@ public final class PlaceMatBlocks {
     // Ornate Double Shelf
     public static final BlockEntry<PlaceMatAttachedStairsBlock> ORNATE_DOUBLE_SHELF = PlaceMatRegistries.REGISTRATE.floatingShelf("ornate_double_shelf")
         .properties(p -> p.sound(SoundType.STONE).strength(2.0f).noOcclusion().isViewBlocking((state, level, pos) -> false))
+        .lang("Double Shelf [Bracket]")
         .blockstate(attachedStairsBlockState(
             List.of(
                 new TextureConfig("0", ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID,"block/storage_rack_base"))),
             "ornate_double_shelf"
         ))
         .onRegister(block -> {
-            block.containerSize(18);
+            block.containerSize(PlaceMatConfig.SERVER.doubleShelfSlots::get);
+            block.maxStackSize(PlaceMatConfig.SERVER.doubleShelfStackSize::get);
             stairsShelvesShapes().accept(block);
             block.dynamicBlock(2,
                 Map.of(
@@ -160,6 +165,7 @@ public final class PlaceMatBlocks {
     // Coffee Table
     public static final BlockEntry<PlaceMatTableBlock> COFFEE_TABLE = PlaceMatRegistries.REGISTRATE.coffeeTable("coffee_table")
         .properties(p -> p.sound(SoundType.STONE).strength(2.0f).noOcclusion().isViewBlocking((state, level, pos) -> false))
+        .lang("Coffee Table [Basic]")
         .blockstate(tableBlockState(
             List.of(
                 new TextureConfig("0", ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID, "block/storage_rack_base")),
@@ -167,7 +173,8 @@ public final class PlaceMatBlocks {
             "coffee_table"
         ))
         .onRegister(block -> {
-            block.containerSize(18);
+            block.containerSize(PlaceMatConfig.SERVER.coffeeTableSlots::get);
+            block.maxStackSize(PlaceMatConfig.SERVER.coffeeTableStackSize::get);
             block.disableZoneRotation();
             block.boundingBox(Block.box(0, 0, 0, 16, 8, 16));
             block.collisionShape(Block.box(0, 7, 0, 16, 8, 16));
@@ -197,7 +204,7 @@ public final class PlaceMatBlocks {
     // Fluted Coffee Table
     public static final BlockEntry<PlaceMatTableBlock> COFFEE_TABLE_FLUTED = PlaceMatRegistries.REGISTRATE.coffeeTable("coffee_table_fluted")
             .properties(p -> p.sound(SoundType.STONE).strength(2.0f).noOcclusion().isViewBlocking((state, level, pos) -> false))
-            .lang("Coffee Table [Fluted]")
+            .lang("Coffee Table [Ornate]")
             .blockstate(tableBlockState(
                     List.of(
                             new TextureConfig("0", ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID, "block/storage_rack_base")),
@@ -206,7 +213,8 @@ public final class PlaceMatBlocks {
                     "coffee_table_fluted"
             ))
             .onRegister(block -> {
-                block.containerSize(18);
+                block.containerSize(PlaceMatConfig.SERVER.coffeeTableSlots::get);
+                block.maxStackSize(PlaceMatConfig.SERVER.coffeeTableStackSize::get);
                 block.disableZoneRotation();
                 block.boundingBox(Block.box(0, 0, 0, 16, 8, 16));
                 block.collisionShape(Block.box(0, 7, 0, 16, 8, 16));
@@ -246,7 +254,8 @@ public final class PlaceMatBlocks {
                     "coffee_table_modern"
             ))
             .onRegister(block -> {
-                block.containerSize(18);
+                block.containerSize(PlaceMatConfig.SERVER.coffeeTableSlots::get);
+                block.maxStackSize(PlaceMatConfig.SERVER.coffeeTableStackSize::get);
                 block.disableZoneRotation();
                 block.boundingBox(Block.box(0, 0, 0, 16, 8, 16));
                 block.collisionShape(Block.box(0, 6, 0, 16, 8, 16));
@@ -285,7 +294,8 @@ public final class PlaceMatBlocks {
                     "coffee_table_apron"
             ))
             .onRegister(block -> {
-                block.containerSize(18);
+                block.containerSize(PlaceMatConfig.SERVER.coffeeTableSlots::get);
+                block.maxStackSize(PlaceMatConfig.SERVER.coffeeTableStackSize::get);
                 block.disableZoneRotation();
                 block.boundingBox(Block.box(0, 0, 0, 16, 8, 16));
                 block.collisionShape(Block.box(0, 5, 0, 16, 8, 16));
@@ -318,7 +328,8 @@ public final class PlaceMatBlocks {
     public static final BlockEntry<InvisibleMatBlock> INVIS_PLACE_MAT = PlaceMatRegistries.REGISTRATE.invisibleMat("place_mat")
             .properties(p -> p.sound(PlaceMatSoundTypes.SILENT).pushReaction(PushReaction.BLOCK).noParticlesOnBreak().strength(Integer.MAX_VALUE, Integer.MAX_VALUE).noOcclusion().isViewBlocking((state, level, pos) -> false).noLootTable())
             .onRegister(block -> {
-                block.containerSize(18);
+                block.containerSize(PlaceMatConfig.SERVER.diningTableSlots::get);
+                block.maxStackSize(PlaceMatConfig.SERVER.diningTableStackSize::get);
                 block.disableZoneRotation();
                 block.boundingBox(Block.box(0, 0, 0, 16, 16, 16));
                 block.collisionShape(Shapes.empty());
@@ -497,195 +508,6 @@ public final class PlaceMatBlocks {
         .build()
         .register();
 
-    /*
-    TODO: I'll have to figure out what I want to do with wood variants later.
-    public static final List<BlockEntry<PlaceMatCardinalBlock>> WOOD_STORAGE_RACKS = registerWoodStorageRacks();
-    public static final List<BlockEntry<PlaceMatAttachedStairsBlock>> WOOD_ORNATE_SHELVES = registerWoodOrnateShelves();
-    public static final List<BlockEntry<PlaceMatAttachedStairsBlock>> ORNATE_SHELVES = WOOD_ORNATE_SHELVES;
-    public static final List<BlockEntry<PlaceMatAttachedStairsBlock>> WOOD_FLOATING_SHELVES = registerWoodFloatingShelves();
-    public static final List<BlockEntry<PlaceMatAttachedStairsBlock>> FLOATING_SHELVES = WOOD_FLOATING_SHELVES;
-    public static final List<BlockEntry<PlaceMatAttachedStairsBlock>> WOOD_ORNATE_DOUBLE_SHELVES = registerWoodOrnateDoubleShelves();
-    public static final List<BlockEntry<PlaceMatAttachedStairsBlock>> ORNATE_DOUBLE_SHELVES = WOOD_ORNATE_DOUBLE_SHELVES;
-    */
-
     public static void init() {
-    }
-
-    private static List<BlockEntry<PlaceMatCardinalBlock>> registerWoodStorageRacks() {
-        List<BlockEntry<PlaceMatCardinalBlock>> list = new ArrayList<>();
-
-        WoodType.values().forEach(woodType -> {
-            String type = "storage_rack";
-            String name = woodType.name() + "_" + type;
-
-            BlockEntry<PlaceMatCardinalBlock> blockReg = PlaceMatRegistries.REGISTRATE.storageRack(name, true)
-                .properties(WOOD_PROPERTIES)
-                .onRegister(block -> {
-                    block.containerSize(10);
-                    block.disableZoneRotation();
-                    block.addRange(basicPlacementRange(box(0, 0, 0, 16, 7, 16), 7 / 16F));
-                    block.addRange(basicPlacementRange(box(0, 8, 0, 16, 15, 16), 15 / 16F));
-                })
-                .blockstate(basicWoodBlockState(woodType, "smooth_shelf", type))
-                .tag(PlaceMatTags.Blocks.PLACE_MATS, BlockTags.MINEABLE_WITH_AXE, PlaceMatTags.Blocks.STORAGE_RACKS, PlaceMatTags.Blocks.DOUBLE_SHELVES)
-                .loot(RegistrateBlockLootTables::dropSelf)
-                .item()
-                .tag(PlaceMatTags.Items.PLACE_MATS, PlaceMatTags.Items.STORAGE_RACKS, PlaceMatTags.Items.PLACE_MAT_BLACKLIST, PlaceMatTags.Items.DOUBLE_SHELVES)
-                .model((ctx, prov) -> prov.withExistingParent(ctx.getName(), prov.modLoc("block/" + ctx.getName())))
-                .build()
-                .register();
-
-            list.add(blockReg);
-        });
-
-        return list;
-    }
-
-    private static List<BlockEntry<PlaceMatAttachedStairsBlock>> registerWoodOrnateShelves() {
-        List<BlockEntry<PlaceMatAttachedStairsBlock>> list = new ArrayList<>();
-
-        WoodType.values().forEach(woodType -> {
-            String type = "ornate_shelf";
-            String name = woodType.name() + "_" + type;
-
-            BlockEntry<PlaceMatAttachedStairsBlock> blockReg = PlaceMatRegistries.REGISTRATE.floatingShelf(name)
-                .properties(WOOD_PROPERTIES)
-                .blockstate(attachedStairsBlockState(
-                    List.of(
-                        new TextureConfig("0", ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID,"block/" + woodType.name() + "_shelf"))),
-                    type
-                ))
-                .onRegister(block -> {
-                    block.collisionShape(Block.box(0, 0, 0, 16, 2, 16));
-                    block.containerSize(10);
-                    block.disableZoneRotation();
-                    block.addRange(basicPlacementRange(box(0, 2, 0, 16, 16, 16), 16 / 16F));
-                })
-                .tag(PlaceMatTags.Blocks.PLACE_MATS, BlockTags.MINEABLE_WITH_AXE, PlaceMatTags.Blocks.ORNATE_SHELVES, PlaceMatTags.Blocks.SINGLE_SHELVES)
-                .loot(RegistrateBlockLootTables::dropSelf)
-                .item()
-                .tag(PlaceMatTags.Items.PLACE_MATS, PlaceMatTags.Items.ORNATE_SHELVES, PlaceMatTags.Items.PLACE_MAT_BLACKLIST, PlaceMatTags.Items.SINGLE_SHELVES)
-                .model((ctx, prov) -> prov.withExistingParent(ctx.getName(), prov.modLoc("block/" + ctx.getName() + "_attached")))
-                .build()
-                .register();
-
-            list.add(blockReg);
-        });
-
-        return list;
-    }
-
-    private static List<BlockEntry<PlaceMatAttachedStairsBlock>> registerWoodFloatingShelves() {
-        List<BlockEntry<PlaceMatAttachedStairsBlock>> list = new ArrayList<>();
-
-        WoodType.values().forEach(woodType -> {
-            String type = "floating_shelf";
-            String name = woodType.name() + "_" + type;
-            ResourceLocation strippedLog = getStrippedLogTexture(woodType);
-
-            BlockEntry<PlaceMatAttachedStairsBlock> blockReg = PlaceMatRegistries.REGISTRATE.floatingShelf(name)
-                .properties(WOOD_PROPERTIES)
-                .blockstate(attachedStairsBlockState(
-                    List.of(
-                        new TextureConfig("0", ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID,"block/" + woodType.name() + "_shelf")),
-                        new TextureConfig("1", strippedLog)),
-                    type
-                ))
-                .onRegister(block -> {
-                    block.collisionShape(Block.box(0, 0, 0, 16, 2, 16));
-                    block.containerSize(10);
-                    block.disableZoneRotation();
-                    block.addRange(basicPlacementRange(box(0, 2, 0, 16, 16, 16), 16 / 16F));
-                })
-                .tag(PlaceMatTags.Blocks.PLACE_MATS, BlockTags.MINEABLE_WITH_AXE, PlaceMatTags.Blocks.FLOATING_SHELVES, PlaceMatTags.Blocks.SINGLE_SHELVES)
-                .loot(RegistrateBlockLootTables::dropSelf)
-                .item()
-                .tag(PlaceMatTags.Items.PLACE_MATS, PlaceMatTags.Items.FLOATING_SHELVES, PlaceMatTags.Items.PLACE_MAT_BLACKLIST, PlaceMatTags.Items.SINGLE_SHELVES)
-                .model((ctx, prov) -> prov.withExistingParent(ctx.getName(), prov.modLoc("block/" + ctx.getName() + "_attached")))
-                .build()
-                .register();
-
-            list.add(blockReg);
-        });
-
-        return list;
-    }
-
-    private static List<BlockEntry<PlaceMatAttachedStairsBlock>> registerWoodOrnateDoubleShelves() {
-        List<BlockEntry<PlaceMatAttachedStairsBlock>> list = new ArrayList<>();
-
-        WoodType.values().forEach(woodType -> {
-            String type = "ornate_double_shelf";
-            String name = woodType.name() + "_" + type;
-
-            BlockEntry<PlaceMatAttachedStairsBlock> blockReg = PlaceMatRegistries.REGISTRATE.floatingShelf(name)
-                .properties(WOOD_PROPERTIES)
-                .blockstate(attachedStairsBlockState(
-                    List.of(
-                        new TextureConfig("0", ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID,"block/" + woodType.name() + "_shelf"))),
-                    type
-                ))
-                .onRegister(block -> {
-                    block.containerSize(10);
-                    stairsShelvesShapes().accept(block);
-                })
-                .tag(PlaceMatTags.Blocks.PLACE_MATS, BlockTags.MINEABLE_WITH_AXE, PlaceMatTags.Blocks.ORNATE_DOUBLE_SHELVES, PlaceMatTags.Blocks.DOUBLE_SHELVES)
-                .loot(RegistrateBlockLootTables::dropSelf)
-                .item()
-                .tag(PlaceMatTags.Items.PLACE_MATS, PlaceMatTags.Items.ORNATE_DOUBLE_SHELVES, PlaceMatTags.Items.PLACE_MAT_BLACKLIST, PlaceMatTags.Items.DOUBLE_SHELVES)
-                .model((ctx, prov) -> prov.withExistingParent(ctx.getName(), prov.modLoc("block/" + ctx.getName() + "_attached")))
-                .build()
-                .register();
-
-            list.add(blockReg);
-        });
-
-        return list;
-    }
-
-    // Generic methods for use with EveryCompat v
-
-    public static PlaceMatCardinalBlock createStorageRack(BlockBehaviour.Properties properties) {
-        PlaceMatCardinalBlock block = (PlaceMatCardinalBlock) TFCCompat.INSTANCE.createPlaceMatBlock(properties, true);
-        block.containerSize(10);
-        block.disableZoneRotation();
-        block.addRange(basicPlacementRange(box(0, 0, 0, 16, 7, 16), 7 / 16F));
-        block.addRange(basicPlacementRange(box(0, 8, 0, 16, 15, 16), 15 / 16F));
-        block.dynamicBlock(2,
-            Map.of(
-                "0", ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID, "block/storage_rack_base"),
-                "1", ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID, "block/storage_rack_bar")
-            ),
-            Map.of(
-                0, Component.translatable("gui.place_mats.cabinet_maker.key.base"),
-                1, Component.translatable("gui.place_mats.cabinet_maker.key.bars")
-            )
-        );
-        return block;
-    }
-
-    public static PlaceMatAttachedStairsBlock createOrnateShelf(BlockBehaviour.Properties properties) {
-        PlaceMatAttachedStairsBlock block = (PlaceMatAttachedStairsBlock) TFCCompat.INSTANCE.createPlaceMatAttachedStairsBlock(properties);
-        block.collisionShape(Block.box(0, 0, 0, 16, 2, 16));
-        block.containerSize(10);
-        block.disableZoneRotation();
-        block.addRange(basicPlacementRange(box(0, 2, 0, 16, 16, 16), 16 / 16F));
-        return block;
-    }
-
-    public static PlaceMatAttachedStairsBlock createFloatingShelf(BlockBehaviour.Properties properties) {
-        PlaceMatAttachedStairsBlock block = (PlaceMatAttachedStairsBlock) TFCCompat.INSTANCE.createPlaceMatAttachedStairsBlock(properties);
-        block.collisionShape(Block.box(0, 0, 0, 16, 2, 16));
-        block.containerSize(10);
-        block.disableZoneRotation();
-        block.addRange(basicPlacementRange(box(0, 2, 0, 16, 16, 16), 16 / 16F));
-        return block;
-    }
-
-    public static PlaceMatAttachedStairsBlock createOrnateDoubleShelf(BlockBehaviour.Properties properties) {
-        PlaceMatAttachedStairsBlock block = (PlaceMatAttachedStairsBlock) TFCCompat.INSTANCE.createPlaceMatAttachedStairsBlock(properties);
-        block.containerSize(10);
-        stairsShelvesShapes().accept(block);
-        return block;
     }
 }

@@ -30,13 +30,6 @@ dependencies {
     // Jade
     modCompileOnly "maven.modrinth:jade:11.13.2+forge"
     modRuntimeOnly "maven.modrinth:jade:11.13.2+forge"
-    
-    // Every Compat & Moonlight
-    modCompileOnly "maven.modrinth:moonlight:${moonlight_version}"
-    modCompileOnly "maven.modrinth:every-compat:${every_compat_version}"
-
-    //modRuntimeOnly "maven.modrinth:moonlight:${moonlight_version}"
-    //modRuntimeOnly "maven.modrinth:every-compat:${every_compat_version}"
 
     // Tacz
     //modRuntimeOnly "curse.maven:timeless-and-classics-zero-1028108:9454481"

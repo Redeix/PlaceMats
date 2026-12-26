@@ -71,7 +71,7 @@ public class PlaceMatRegistries {
             prov.add("gui.place_mats.cabinet_maker.confirm", "Apply");
             prov.add("gui.place_mats.cabinet_maker.stack", "Stack");
             prov.add("gui.place_mats.cabinet_maker.preview", "3D Preview");
-            prov.add("gui.place_mats.cabinet_maker.material_tooltip", "Place an item to extract 16x16 textures!");
+            prov.add("gui.place_mats.cabinet_maker.material_tooltip", "Place an item to extract usable textures!");
             prov.add("gui.place_mats.cabinet_maker.click_to_apply", "Click to select this texture");
             prov.add("gui.place_mats.cabinet_maker.key_slot_title", "Key Slot %s: %s");
             prov.add("gui.place_mats.cabinet_maker.key.base", "Base Surface");

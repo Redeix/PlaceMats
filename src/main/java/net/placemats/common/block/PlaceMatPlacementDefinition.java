@@ -3,7 +3,9 @@ package net.placemats.common.block;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 
+import lombok.AccessLevel;
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.resources.ResourceLocation;
@@ -23,14 +25,19 @@ import net.placemats.common.block.IPlacementRangeProvider.StatePlacementRange;
 @Setter
 public class PlaceMatPlacementDefinition {
 
-    private int containerSize = 12;
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private IntSupplier containerSize = () -> 18;
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private IntSupplier maxStackSize = () -> 64;
+
     private final List<PlacementRange> placementRanges = new ArrayList<>();
     private final List<StatePlacementRange> statePlacementRanges = new ArrayList<>();
     private final List<RangeAdjuster> rangeAdjusters = new ArrayList<>();
 
     private boolean extractionDisabled = false;
     private boolean insertionDisabled = false;
-    private int maxStackSize = 64;
     private boolean disableLayFlat = false;
     private boolean disableCustomModels = false;
     private boolean rotateZones = true;
@@ -42,6 +49,30 @@ public class PlaceMatPlacementDefinition {
     private float defaultElevation = 0;
     @Nullable
     private ResourceLocation foodTrait = null;
+
+    public int getContainerSize() {
+        return this.containerSize.getAsInt();
+    }
+
+    public void setContainerSize(int size) {
+        this.containerSize = () -> size;
+    }
+
+    public void setContainerSize(IntSupplier sizeSupplier) {
+        this.containerSize = sizeSupplier;
+    }
+
+    public int getMaxStackSize() {
+        return this.maxStackSize.getAsInt();
+    }
+
+    public void setMaxStackSize(int maxStackSize) {
+        this.maxStackSize = () -> maxStackSize;
+    }
+
+    public void setMaxStackSize(IntSupplier maxStackSizeSupplier) {
+        this.maxStackSize = maxStackSizeSupplier;
+    }
 
     public int getNextRangeIndex() {
         int maxIndex = this.placementRanges.size() - 1;

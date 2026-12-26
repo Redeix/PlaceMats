@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 
 import org.jetbrains.annotations.Nullable;
@@ -35,6 +36,7 @@ public interface IPlacementRangeProvider {
     default int getContainerSize() {
         return getPlacementDefinition().getContainerSize();
     }
+
 
     default List<PlacementRange> getPlacementRanges() {
         return getPlacementDefinition().getPlacementRanges();
@@ -131,6 +133,11 @@ public interface IPlacementRangeProvider {
         return (T) this;
     }
 
+    default <T extends IPlacementRangeProvider> T containerSize(IntSupplier sizeSupplier) {
+        getPlacementDefinition().setContainerSize(sizeSupplier);
+        return (T) this;
+    }
+
     default <T extends IPlacementRangeProvider> T disableExtraction() {
         getPlacementDefinition().setExtractionDisabled(true);
         return (T) this;
@@ -143,6 +150,11 @@ public interface IPlacementRangeProvider {
 
     default <T extends IPlacementRangeProvider> T maxStackSize(int maxStackSize) {
         getPlacementDefinition().setMaxStackSize(maxStackSize);
+        return (T) this;
+    }
+
+    default <T extends IPlacementRangeProvider> T maxStackSize(IntSupplier sizeSupplier) {
+        getPlacementDefinition().setMaxStackSize(sizeSupplier);
         return (T) this;
     }
 

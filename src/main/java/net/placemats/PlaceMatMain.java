@@ -16,7 +16,6 @@ import net.minecraftforge.network.NetworkConstants;
 
 import net.placemats.client.ClientProxy;
 import net.placemats.common.CommonProxy;
-import net.placemats.compat.everycompat.EveryCompatCompat;
 
 @Mod(PlaceMatMain.MOD_ID)
 public final class PlaceMatMain {
@@ -35,8 +34,6 @@ public final class PlaceMatMain {
 
         PlaceMatRegistries.REGISTRATE.register(bus);
         PlaceMatConfig.init();
-
-        EveryCompatCompat.INSTANCE.init();
 
         setupFixForGlobalServerConfig();
 

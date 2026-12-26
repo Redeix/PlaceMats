@@ -19,7 +19,7 @@ public class PlaceMatCreativeTab {
 
     public static final RegistryEntry<CreativeModeTab> PLACE_MATS = REGISTRATE.defaultCreativeTab("place_mats",
             builder -> builder.title(Component.translatable("place_mats.creative_tab.place_mats"))
-                    .icon(() -> new ItemStack(PlaceMatBlocks.STORAGE_RACK.get()))
+                    .icon(() -> new ItemStack(PlaceMatBlocks.CABINETMAKER_TABLE.get()))
                     .displayItems(new RegistrateDisplayItemsGenerator("place_mats", REGISTRATE)))
             .register();
 
