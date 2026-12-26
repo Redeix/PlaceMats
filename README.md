@@ -76,7 +76,7 @@ Although technically not required, the following mods are highly recommended for
 | Mod | Compatibility Description | Custom Model Progress |
 | -------- | -------- | -------- |
 | Minecraft  | Well... y'know  | ██░░░░░░░░ Low   |
-| [TerraFirmaCraft](https://www.curseforge.com/minecraft/mc-mods/terrafirmacraft)  | Custom models. Special model states for rotten food. Recipe support for food items.  | ██████░░░░ Medium  |
+| [TerraFirmaCraft](https://www.curseforge.com/minecraft/mc-mods/terrafirmacraft)  | Custom models. Special model states for rotten food. Recipe support for food items. Size & Weight restrictions for furniture and zones.  | ██████░░░░ Medium  |
 | [FirmaLife](https://www.curseforge.com/minecraft/mc-mods/firmalife)  | Custom models. Placemats provide cellar buffs to placed food items. Placemats allow for aging and slicing cheese.  | ██████░░░░ Medium  |
 | [TaCZ](https://www.curseforge.com/minecraft/mc-mods/timeless-and-classics-zero)  | Support for TaCZ special action keybind for placing items on Placemats.  | NA  |
 | Shaders  | Placemats has been insured to function and render properly with most shaders.  | NA  |
@@ -108,7 +108,6 @@ Placemats had been developed with extensibility in mind, allowing for easy integ
 
 If you are a developer interested in working on Placemats please check out [Contributing Guide](https://github.com/Redeix/PlaceMats/blob/master/.github/CONTRIBUTING.md). Feel free to join our organizations [Discord](https://discord.gg/AEaCzCTUwQ) and ping me (Redeix) with serious questions ദ്ദി˙∇˙)ว
 
-<br/>
 <div align="center">
     <h3>Useful Tags</h3>
 </div>
@@ -121,7 +120,16 @@ If you are a developer interested in working on Placemats please check out [Cont
 
 - `#place_mats:key`: All locking functions are controlled by the key tag, not the item itself.
 
-<br/>
+<div align="center">
+    <h3>Commands</h3>
+</div>
+
+- `/placemats debug devview`: Clientside debug toggle command to view:
+  - Invisible baked collision for placed items.
+  - Placed item transformation variables in [Jade]([Jade](https://www.curseforge.com/minecraft/mc-mods/jade)).
+  - Dynamic textured block attributes in Jade.
+  - Block performance impact in Jade.
+
 <div align="center">
     <h3>Guide Documentation</h3>
 </div>
