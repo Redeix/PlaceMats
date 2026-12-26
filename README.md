@@ -87,7 +87,6 @@ If you would like to suggest additional mod compatibility, or report issues with
 <div align="center">
     <h3>Future Plans</h3>
 </div>
-<br/>
 
 Currently, my goals are the following:
 
@@ -104,26 +103,36 @@ Currently, my goals are the following:
 <div align="center">
     <img src="https://github.com/Redeix/PlaceMats/blob/master/.github/assets/placemats_developer_info_banner_1080x96p.png?raw=true" alt="Developer Info" height="108"/>
 </div>
-<br/>
 
 Placemats had been developed with extensibility in mind, allowing for easy integration with other mods. I welcome any addon mods for expanding on the furniture system! I only ask that Placemats be included as a dependency and that this mod not be forked and ported to more modern versions as I am planning on eventually releasing official updates to more Minecraft versions. I also recommend that if you have made custom placed model definitions or furniture you can directly submit them to Placemats. I will gladly accept help in developing models so long as they match Minecraft's general [art style](https://blockbench.net/wiki/guides/minecraft-style-guide/).
 
-If you are a developer interested in working on Placemats please check out out [Contributing Guide](https://github.com/Redeix/PlaceMats/blob/master/.github/CONTRIBUTING.md). Feel free to join our organizations [Discord](https://discord.gg/AEaCzCTUwQ) and ping me (Redeix) with serious questions ദ്ദി˙∇˙)ว
+If you are a developer interested in working on Placemats please check out [Contributing Guide](https://github.com/Redeix/PlaceMats/blob/master/.github/CONTRIBUTING.md). Feel free to join our organizations [Discord](https://discord.gg/AEaCzCTUwQ) and ping me (Redeix) with serious questions ദ്ദി˙∇˙)ว
 
-Guides useful for modpack, mod, and datapack developers:
+<br/>
+<div align="center">
+    <h3>Useful Tags</h3>
+</div>
 
-- **[Model Definition Guide](https://github.com/Redeix/PlaceMats/blob/master/docs/wiki/definitions.md)**:
-> A guide for creating custom placed model definitions for Placemats. Definitions control when and how custom item models are displayed.
+- `#place_mats:place_mat_blacklist`: Prevents items from being placeable in Placemat zones.
+
+
+- `#place_mats:cabinet_maker_material_blacklist`: Prevents items from being usable as texture suppliers in the Cabinetmaker's Table.
+
+
+- `#place_mats:key`: All locking functions are controlled by the key tag, not the item itself.
+
+<br/>
+<div align="center">
+    <h3>Guide Documentation</h3>
+</div>
+
+- **[Model Definition Guide](https://github.com/Redeix/PlaceMats/blob/master/docs/wiki/definitions.md)**: A guide for creating custom placed model definitions for Placemats. Definitions control when and how custom item models are displayed.
 ---
-- **[Dynamic Texture Guide](https://github.com/Redeix/PlaceMats/blob/master/docs/wiki/dynamic_tinting.md)**:
-> A guide for how other mods can use Placemats dynamic texture and tinting system for their own blocks. Placemat furniture or not.
+- **[Dynamic Texture Guide](https://github.com/Redeix/PlaceMats/blob/master/docs/wiki/dynamic_tinting.md)**: A guide for how other mods can use Placemats dynamic texture and tinting system for their own blocks. Placemat furniture or not.
 ---
-- **[Placemat Events Guide](https://github.com/Redeix/PlaceMats/blob/master/docs/wiki/events.md)**:
-> A guide for how developers can hook into Placemats interaction system in Java and KubeJS.
+- **[Placemat Events Guide](https://github.com/Redeix/PlaceMats/blob/master/docs/wiki/events.md)**: A guide for how developers can hook into Placemats interaction system in Java and KubeJS.
 ---
-- **[Block Creation Guide](https://github.com/Redeix/PlaceMats/blob/master/docs/wiki/placemat-blocks.md)**:
-> A guide for how modpack developers can create their own Placemat blocks using KubeJS.
+- **[Block Creation Guide](https://github.com/Redeix/PlaceMats/blob/master/docs/wiki/placemat-blocks.md)**: A guide for how modpack developers can create their own Placemat blocks using KubeJS.
 ---
-- **[Placemat Recipes Guide](https://github.com/Redeix/PlaceMats/blob/master/docs/wiki/recipes.md)**:
-> A guide for how to create custom interaction recipes for Placemat blocks.
+- **[Placemat Recipes Guide](https://github.com/Redeix/PlaceMats/blob/master/docs/wiki/recipes.md)**: A guide for how to create custom interaction recipes for Placemat blocks.
 ---
