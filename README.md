@@ -51,7 +51,7 @@ Placemat furniture supports automatic placement and extraction of items using lo
 
 The **Cabinetmaker's Table** is your one-stop shop for customizing furniture. You can edit the textures of individual parts of furniture by dragging any block or item into key slots. A drop-down will be shown listing all the available textures to choose from. From there you can open up the coloring tab to re-tint individual keys in full color spectrum, including opacity and emissivity controls!
 
-PlaceMats even supports most Connected Texture formats for the first key slot, including Create, Gregtech, Ad Astra, and more CTM textures!
+PlaceMats even supports most Connected Texture formats for the first key slot, including Create, GregTech, Ad Astra, and more CTM textures!
 
 **Notes**:
 - Tinting textures adds the color value to the existing texture, so to achieve pure colors you may want to use textures that are mostly black and white. PlaceMats adds extra texture swatch bundles to choose from textures designed to be retinted!
