@@ -142,7 +142,7 @@ public final class PlaceMatBlocks {
         .blockstate(attachedStairsBlockState(
             List.of(
                 new TextureConfig("0", ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID,"block/storage_rack_base")),
-                new TextureConfig("1", ResourceLocation.fromNamespaceAndPath("minecraft","block/smooth_stone"))),
+                new TextureConfig("1", ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID,"block/storage_rack_base_1"))),
             "floating_shelf"
         ))
         .onRegister(block -> {
@@ -158,7 +158,7 @@ public final class PlaceMatBlocks {
             block.dynamicBlock(2,
                 Map.of(
                     "0", ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID, "block/storage_rack_base"),
-                    "1", ResourceLocation.fromNamespaceAndPath("minecraft","block/smooth_stone")
+                    "1", ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID, "block/storage_rack_base_1")
                 ),
                 Map.of(
                     0, Component.translatable("gui.place_mats.cabinet_maker.key.base"),
