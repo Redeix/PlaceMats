@@ -92,7 +92,6 @@ legacyForge {
             ideName = "Server"
             sourceSet = sourceSets.dev
             gameDirectory = project.file('run/server')
-            programArgument '--nogui'
         }
 
         data {

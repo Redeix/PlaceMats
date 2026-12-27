@@ -376,6 +376,21 @@ public class PlaceMatBlock extends Block implements EntityBlock, IPlacementRange
         return getLockType(state).preventsOutlines;
     }
 
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
+    public static boolean canToggleLock(Player player, boolean isStrict, @Nullable BlockEntity... blockEntities) {
+        if (!isStrict || player.isCreative()) {
+            return true;
+        }
+        UUID owner = null;
+        for (BlockEntity be : blockEntities) {
+            if (be instanceof PlaceMatBlockEntity pmbe && pmbe.getLockedBy() != null) {
+                owner = pmbe.getLockedBy();
+                break;
+            }
+        }
+        return player.getUUID().equals(owner);
+    }
+
     public static boolean setLockType(Level level, BlockPos pos, BlockState state, LockType lockType, @Nullable UUID owner) {
         if (!state.hasProperty(LOCKED)) {
             return false;
@@ -408,16 +423,21 @@ public class PlaceMatBlock extends Block implements EntityBlock, IPlacementRange
 
         LockType currentLock = state.getValue(LOCKED);
         boolean isStrict = currentLock == LockType.STRICT;
-        LockType newLock = isStrict ? LockType.NONE : LockType.STRICT;
+
+        if (!canToggleLock(player, isStrict, be)) {
+            return InteractionResult.FAIL;
+        }
 
         if (be instanceof PlaceMatBlockEntity pmbe) {
             if (!isStrict) {
                 pmbe.setLockedBy(player.getUUID());
-            } else if (player.getUUID().equals(pmbe.getLockedBy()) || pmbe.getLockedBy() == null) {
+            } else {
                 pmbe.setLockedBy(null);
             }
             pmbe.setChanged();
         }
+
+        LockType newLock = isStrict ? LockType.NONE : LockType.STRICT;
 
         if (level instanceof ServerLevel serverLevel) {
             level.playSound(null, pos.getX(), pos.getY(), pos.getZ(), SoundEvents.WOODEN_DOOR_OPEN, SoundSource.AMBIENT, 2f, 0.5f);

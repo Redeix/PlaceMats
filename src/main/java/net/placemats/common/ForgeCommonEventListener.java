@@ -60,7 +60,7 @@ public final class ForgeCommonEventListener {
             BlockState state = level.getBlockState(pos);
             if (state.hasProperty(PlaceMatBlock.LOCKED)) {
                 InteractionResult result = PlaceMatBlock.handleKeyInteraction(level, pos, state, event.getEntity(), placeMat);
-                if (result.consumesAction()) {
+                if (result != InteractionResult.PASS) {
                     event.setCanceled(true);
                     event.setCancellationResult(result);
                 }

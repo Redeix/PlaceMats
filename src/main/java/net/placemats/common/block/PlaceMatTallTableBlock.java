@@ -133,11 +133,16 @@ public class PlaceMatTallTableBlock extends PlaceMatTableBlock {
 
         LockType currentLock = state.getValue(LOCKED);
         boolean isStrict = currentLock == LockType.STRICT;
-        LockType newLock = isStrict ? LockType.NONE : LockType.STRICT;
 
         BlockPos abovePos = pos.above();
         BlockState aboveState = level.getBlockState(abovePos);
         BlockEntity aboveBE = level.getBlockEntity(abovePos);
+
+        if (!canToggleLock(player, isStrict, be, aboveBE)) {
+            return InteractionResult.FAIL;
+        }
+
+        LockType newLock = isStrict ? LockType.NONE : LockType.STRICT;
 
         if (newLock.isLocked()) {
             if (aboveState.getBlock() instanceof InvisibleMatBlock) {

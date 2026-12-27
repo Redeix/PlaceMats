@@ -151,11 +151,16 @@ public class InvisibleMatBlock extends PlaceMatBlock {
 
         LockType currentLock = state.getValue(LOCKED);
         boolean isStrict = currentLock == LockType.STRICT;
-        LockType newLock = isStrict ? LockType.NONE : LockType.STRICT;
 
         BlockPos belowPos = pos.below();
         BlockState belowState = level.getBlockState(belowPos);
         BlockEntity belowBE = level.getBlockEntity(belowPos);
+
+        if (!canToggleLock(player, isStrict, be, belowBE)) {
+            return InteractionResult.FAIL;
+        }
+
+        LockType newLock = isStrict ? LockType.NONE : LockType.STRICT;
 
         if (newLock.isLocked()) {
             if (be instanceof PlaceMatBlockEntity pmbe && pmbe.getPlacedItems().isEmpty()) {
