@@ -15,44 +15,16 @@
           "I": {
             "item": "tfc:metal/bars/wrought_iron"
           },
-          "S": {
-            "item": "tfc:alabaster/polished/light_gray_slab"
+          "M": {
+            "item": "place_mats:placemat"
           }
         },
         "pattern": [
-          "SSS",
-          "I I",
-          "ISI"
+          "IMI",
+          "IMI"
         ],
         "result": {
-          "item": "place_mats:storage_rack"
-        },
-        "show_notification": true
-      }
-    },
-    {
-      "conditions": [
-        {
-          "type": "forge:true"
-        }
-      ],
-      "recipe": {
-        "type": "minecraft:crafting_shaped",
-        "category": "misc",
-        "key": {
-          "I": {
-            "item": "minecraft:iron_bars"
-          },
-          "S": {
-            "item": "minecraft:smooth_stone_slab"
-          }
-        },
-        "pattern": [
-          "SSS",
-          "I I",
-          "ISI"
-        ],
-        "result": {
+          "count": 2,
           "item": "place_mats:storage_rack"
         },
         "show_notification": true

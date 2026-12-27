@@ -24,6 +24,42 @@ import static net.placemats.common.data.resource.RegistryHelpers.*;
 @SuppressWarnings({ "unused" })
 public final class PlaceMatBlocks {
 
+    // PlaceMat
+    public static final BlockEntry<PlaceMatBlock> PLACE_MAT = PlaceMatRegistries.REGISTRATE.placeMat("placemat")
+            .properties(p -> p.sound(SoundType.STONE).strength(2.0f).noOcclusion().isViewBlocking((state, level, pos) -> false))
+            .lang("Place Mat")
+            .onRegister(block -> {
+                block.collisionShape(Block.box(0, 0, 0, 16, 1, 16));
+                block.containerSize(PlaceMatConfig.SERVER.placeMatSlots::get);
+                block.maxStackSize(PlaceMatConfig.SERVER.placeMatStackSize::get);
+                block.maxItemSize(PlaceMatConfig.SERVER.placeMatMaxSize);
+                block.maxItemWeight(PlaceMatConfig.SERVER.placeMatMaxWeight);
+                block.dynamicItemShape();
+                block.boundingBox(Block.box(0, 0, 0, 16, 1, 16));
+                block.disableZoneRotation();
+                block.addRange(basicPlacementRange(box(0, 1, 0, 16, 16, 16), 16 / 16F));
+                block.dynamicBlock(1,
+                        Map.of(
+                                "0", ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID, "block/storage_rack_base")
+                        ),
+                        Map.of(
+                                0, Component.translatable("gui.place_mats.cabinet_maker.key.base")
+                        )
+                );
+            })
+            .blockstate((ctx, prov) -> {
+                var model = prov.models().withExistingParent(ctx.getName(), prov.modLoc("block/place_mat_parent"))
+                        .texture("0", prov.modLoc("block/storage_rack_base"));
+                prov.simpleBlock(ctx.getEntry(), model);
+            })
+            .tag(PlaceMatTags.Blocks.PLACE_MATS, BlockTags.MINEABLE_WITH_PICKAXE, BlockTags.MINEABLE_WITH_AXE, PlaceMatTags.Blocks.DYNAMIC_MATERIALS)
+            .loot(RegistrateBlockLootTables::dropSelf)
+            .item()
+            .tag(PlaceMatTags.Items.PLACE_MATS, PlaceMatTags.Items.PLACE_MAT_BLACKLIST, PlaceMatTags.Items.DYNAMIC_MATERIALS)
+            .model((ctx, prov) -> prov.withExistingParent(ctx.getName(), prov.modLoc("block/" + ctx.getName())))
+            .build()
+            .register();
+
     // Storage Rack
     public static final BlockEntry<PlaceMatCardinalBlock> STORAGE_RACK = PlaceMatRegistries.REGISTRATE.storageRack("storage_rack", true)
         .properties(p -> p.sound(SoundType.STONE).strength(2.0f).noOcclusion().isViewBlocking((state, level, pos) -> false))

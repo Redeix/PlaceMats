@@ -1,0 +1,32 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:true"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "key": {
+          "C": {
+            "tag": "forge:chests"
+          },
+          "P": {
+            "item": "minecraft:heavy_weighted_pressure_plate"
+          }
+        },
+        "pattern": [
+          "C",
+          "P"
+        ],
+        "result": {
+          "item": "place_mats:placemat"
+        },
+        "show_notification": true
+      }
+    }
+  ]
+}

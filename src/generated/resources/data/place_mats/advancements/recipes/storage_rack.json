@@ -4,48 +4,11 @@
       "advancement": {
         "parent": "minecraft:recipes/root",
         "criteria": {
-          "always": {
-            "conditions": {},
-            "trigger": "minecraft:tick"
-          },
-          "has_the_recipe": {
-            "conditions": {
-              "recipe": "place_mats:storage_rack"
-            },
-            "trigger": "minecraft:recipe_unlocked"
-          }
-        },
-        "requirements": [
-          [
-            "always",
-            "has_the_recipe"
-          ]
-        ],
-        "rewards": {
-          "recipes": [
-            "place_mats:storage_rack"
-          ]
-        },
-        "sends_telemetry_event": false
-      },
-      "conditions": [
-        {
-          "type": "forge:mod_loaded",
-          "modid": "tfc"
-        }
-      ]
-    },
-    {
-      "advancement": {
-        "parent": "minecraft:recipes/root",
-        "criteria": {
-          "has_iron_bars": {
+          "has_chest": {
             "conditions": {
               "items": [
                 {
-                  "items": [
-                    "minecraft:iron_bars"
-                  ]
+                  "tag": "forge:chests"
                 }
               ]
             },
@@ -60,7 +23,7 @@
         },
         "requirements": [
           [
-            "has_iron_bars",
+            "has_chest",
             "has_the_recipe"
           ]
         ],
@@ -73,7 +36,8 @@
       },
       "conditions": [
         {
-          "type": "forge:true"
+          "type": "forge:mod_loaded",
+          "modid": "tfc"
         }
       ]
     }

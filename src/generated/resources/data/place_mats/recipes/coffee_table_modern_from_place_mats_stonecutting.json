@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:stonecutting",
+  "count": 1,
+  "ingredient": {
+    "type": "forge:difference",
+    "base": {
+      "tag": "place_mats:place_mats"
+    },
+    "subtracted": {
+      "item": "place_mats:coffee_table_modern"
+    }
+  },
+  "result": "place_mats:coffee_table_modern"
+}

@@ -1,0 +1,37 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:not",
+          "value": {
+            "type": "forge:mod_loaded",
+            "modid": "tfc"
+          }
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "key": {
+          "B": {
+            "tag": "forge:storage_blocks/copper"
+          },
+          "I": {
+            "tag": "forge:ingots/copper"
+          }
+        },
+        "pattern": [
+          "  I",
+          " I ",
+          "B  "
+        ],
+        "result": {
+          "item": "place_mats:key"
+        },
+        "show_notification": true
+      }
+    }
+  ]
+}

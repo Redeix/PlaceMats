@@ -1,0 +1,25 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "tfc"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shapeless",
+        "category": "misc",
+        "ingredients": [
+          {
+            "item": "place_mats:dining_table_panel"
+          }
+        ],
+        "result": {
+          "item": "place_mats:dining_table_cloth"
+        }
+      }
+    }
+  ]
+}

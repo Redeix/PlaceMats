@@ -1,0 +1,32 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "tfc"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "key": {
+          "I": {
+            "item": "tfc:metal/bars/wrought_iron"
+          },
+          "M": {
+            "item": "place_mats:placemat"
+          }
+        },
+        "pattern": [
+          "IMI"
+        ],
+        "result": {
+          "item": "place_mats:ornate_shelf"
+        },
+        "show_notification": true
+      }
+    }
+  ]
+}

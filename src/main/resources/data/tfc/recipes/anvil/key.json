@@ -1,0 +1,11 @@
+{
+    "result": {"item": "place_mats:key"},
+    "input": {"tag": "forge:sheets/copper"},
+    "tier": 1,
+    "rules": [
+        "punch_last",
+        "punch_second_last",
+        "draw_third_last"
+    ],
+    "type": "tfc:anvil"
+}

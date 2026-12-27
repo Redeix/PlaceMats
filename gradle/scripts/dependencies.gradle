@@ -12,6 +12,9 @@ dependencies {
     //modCompileOnly "dev.emi:emi-forge:${emi_version}:api"
     modImplementation "dev.emi:emi-forge:${emi_version}"
 
+    // TMRV
+    modImplementation("maven.modrinth:tmrv:0.9.0+mc.20.1")
+
     // KJS
     modImplementation "maven.modrinth:rhino:2001.2.2-build.18+forge"
     modImplementation "maven.modrinth:kubejs:2001.6.5-build.7+forge"
@@ -28,8 +31,8 @@ dependencies {
     modRuntimeOnly "maven.modrinth:firmalife:${firmalife_version}"
 
     // Jade
-    modCompileOnly "maven.modrinth:jade:11.13.2+forge"
-    modRuntimeOnly "maven.modrinth:jade:11.13.2+forge"
+    modCompileOnly "maven.modrinth:jade:${jade_version}"
+    modRuntimeOnly "maven.modrinth:jade:${jade_version}"
 
     // Tacz
     //modRuntimeOnly "curse.maven:timeless-and-classics-zero-1028108:9454481"

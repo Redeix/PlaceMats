@@ -1,29 +1,30 @@
 package net.placemats.common.datagen;
 
-import java.util.Objects;
 import java.util.function.Consumer;
 
-import net.minecraft.advancements.critereon.PlayerTrigger;
 import net.minecraft.data.PackOutput;
-import net.minecraft.data.recipes.FinishedRecipe;
-import net.minecraft.data.recipes.RecipeCategory;
-import net.minecraft.data.recipes.RecipeProvider;
-import net.minecraft.data.recipes.ShapedRecipeBuilder;
-import net.minecraft.data.recipes.SpecialRecipeBuilder;
+import net.minecraft.data.recipes.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.block.Block;
 import net.minecraftforge.common.Tags;
 import net.minecraftforge.common.crafting.ConditionalRecipe;
+import net.minecraftforge.common.crafting.DifferenceIngredient;
 import net.minecraftforge.common.crafting.conditions.ModLoadedCondition;
+import net.minecraftforge.common.crafting.conditions.NotCondition;
 import net.minecraftforge.common.crafting.conditions.TrueCondition;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import net.placemats.PlaceMatMain;
+import net.placemats.common.block.PlaceMatBlock;
 import net.placemats.common.data.PlaceMatBlocks;
+import net.placemats.common.data.PlaceMatItems;
+import net.placemats.common.data.PlaceMatTags;
 import net.placemats.common.data.RecipeSerializers;
 import org.jetbrains.annotations.NotNull;
 
@@ -32,36 +33,16 @@ public class PlaceMatRecipeProvider extends RecipeProvider {
         super(packOutput);
     }
 
-    private static Item getSlab(String woodName) {
-        Item slab = ForgeRegistries.ITEMS.getValue(ResourceLocation.fromNamespaceAndPath("minecraft", woodName + "_slab"));
-        if (slab != null && slab != Items.AIR) {
-            return slab;
-        }
-        return null;
-    }
-    private static Item getStairs(String woodName) {
-        Item stairs = ForgeRegistries.ITEMS.getValue(ResourceLocation.fromNamespaceAndPath("minecraft", woodName + "_stairs"));
-        if (stairs != null && stairs != Items.AIR) {
-            return stairs;
-        }
-        return null;
-    }
-
     @Override
     protected void buildRecipes(@NotNull Consumer<FinishedRecipe> consumer) {
 
-        ResourceLocation tfcIronBars = ResourceLocation.fromNamespaceAndPath("tfc", "metal/bars/wrought_iron");
-        Ingredient tfcIronBarsIngredient = Ingredient.of(new ItemStack(
-                ForgeRegistries.ITEMS.getValue(tfcIronBars) == Items.AIR
-                        ? Items.IRON_BARS : Objects.requireNonNull(ForgeRegistries.ITEMS.getValue(tfcIronBars))
-        ));
+        Ingredient tfcIronBars = Ingredient.of(ForgeRegistries.ITEMS.getValue(ResourceLocation.fromNamespaceAndPath("tfc", "metal/bars/wrought_iron")));
+        TagKey<Item> chests = TagKey.create(ForgeRegistries.Keys.ITEMS, ResourceLocation.fromNamespaceAndPath("forge", "chests"));
+        TagKey<Item> axles = TagKey.create(ForgeRegistries.Keys.ITEMS, ResourceLocation.fromNamespaceAndPath("tfc", "axles"));
+        TagKey<Item> copperBlocks = TagKey.create(ForgeRegistries.Keys.ITEMS, ResourceLocation.fromNamespaceAndPath("forge", "storage_blocks/copper"));
+        TagKey<Item> copperIngots = TagKey.create(ForgeRegistries.Keys.ITEMS, ResourceLocation.fromNamespaceAndPath("forge", "ingots/copper"));
 
-        ResourceLocation tfcAlabaster = ResourceLocation.fromNamespaceAndPath("tfc", "alabaster/polished/light_gray_slab");
-        Ingredient tfcAlabasterIngredient = Ingredient.of(new ItemStack(
-                ForgeRegistries.ITEMS.getValue(tfcAlabaster) == Items.AIR
-                        ? Items.SMOOTH_STONE_SLAB : Objects.requireNonNull(ForgeRegistries.ITEMS.getValue(tfcAlabaster))
-        ));
-
+        // Cabinetmaker's Table
         ConditionalRecipe.builder()
                 .addCondition(TrueCondition.INSTANCE)
                 .addRecipe(consumer1 -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, PlaceMatBlocks.CABINETMAKER_TABLE.get())
@@ -75,154 +56,176 @@ public class PlaceMatRecipeProvider extends RecipeProvider {
                 .generateAdvancement()
                 .build(consumer, PlaceMatBlocks.CABINETMAKER_TABLE.getId());
 
-
+        //Key
         ConditionalRecipe.builder()
-                // TFC version.
-                .addCondition(new ModLoadedCondition("tfc"))
-                .addRecipe(consumer1 -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, PlaceMatBlocks.STORAGE_RACK.get())
-                        .pattern("SSS")
-                        .pattern("I I")
-                        .pattern("ISI")
-                        .define('S', tfcAlabasterIngredient)
-                        .define('I', tfcIronBarsIngredient)
-                        .unlockedBy("always", PlayerTrigger.TriggerInstance.tick())
+                .addCondition(new NotCondition(new ModLoadedCondition("tfc")))
+                .addRecipe(consumer1 -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, PlaceMatItems.KEY.get())
+                        .pattern("  I")
+                        .pattern(" I ")
+                        .pattern("B  ")
+                        .define('B', copperBlocks)
+                        .define('I', copperIngots)
+                        .unlockedBy("has_copper", has(copperIngots))
                         .save(consumer1))
-                // Regular version.
+                .generateAdvancement()
+                .build(consumer, PlaceMatItems.KEY.getId());
+
+        // Place Mat
+        ConditionalRecipe.builder()
                 .addCondition(TrueCondition.INSTANCE)
-                .addRecipe(consumer1 -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, PlaceMatBlocks.STORAGE_RACK.get())
-                        .pattern("SSS")
-                        .pattern("I I")
-                        .pattern("ISI")
-                        .define('S', Items.SMOOTH_STONE_SLAB)
-                        .define('I', Blocks.IRON_BARS)
-                        .unlockedBy("has_iron_bars", has(Blocks.IRON_BARS))
+                .addRecipe(consumer1 -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, PlaceMatBlocks.PLACE_MAT.get())
+                        .pattern("C")
+                        .pattern("P")
+                        .define('P', Items.HEAVY_WEIGHTED_PRESSURE_PLATE)
+                        .define('C', chests)
+                        .unlockedBy("has_chest", has(chests))
+                        .save(consumer1))
+                .generateAdvancement()
+                .build(consumer, PlaceMatBlocks.PLACE_MAT.getId());
+
+        // TFC Storage Rack
+        ConditionalRecipe.builder()
+                .addCondition(new ModLoadedCondition("tfc"))
+                .addRecipe(consumer1 -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, PlaceMatBlocks.STORAGE_RACK.get(), 2)
+                        .pattern("IMI")
+                        .pattern("IMI")
+                        .define('M', PlaceMatBlocks.PLACE_MAT.get())
+                        .define('I', tfcIronBars)
+                        .unlockedBy("has_chest", has(chests))
                         .save(consumer1))
                 .generateAdvancement()
                 .build(consumer, PlaceMatBlocks.STORAGE_RACK.getId());
 
-        /*
-        TODO: I'll have to figure out what I want to do with wood variants later.
-        PlaceMatBlocks.WOOD_STORAGE_RACKS.forEach(blockReg -> {
-            String woodName = blockReg.getId().getPath().replace("_storage_rack", "");
-            var slab = getSlab(woodName);
-
-            if (slab != null) {
-                ConditionalRecipe.builder()
-                        // TFC version.
-                        .addCondition(new ModLoadedCondition("tfc"))
-                        .addRecipe(consumer1 -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, blockReg.get())
-                                .pattern("SSS")
-                                .pattern("I I")
-                                .pattern("ISI")
-                                .define('S', slab)
-                                .define('I', tfcIronBarsIngredient)
-                                .unlockedBy("always", PlayerTrigger.TriggerInstance.tick())
-                                .save(consumer1))
-                        // Regular version.
-                        .addCondition(TrueCondition.INSTANCE)
-                        .addRecipe(consumer1 -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, blockReg.get())
-                                .pattern("SSS")
-                                .pattern("I I")
-                                .pattern("ISI")
-                                .define('S', slab)
-                                .define('I', Blocks.IRON_BARS)
-                                .unlockedBy("has_iron", has(Tags.Items.INGOTS_IRON))
-                                .save(consumer1))
-                        .generateAdvancement()
-                        .build(consumer, blockReg.getId());
-            }
-        });
-
-        PlaceMatBlocks.WOOD_ORNATE_SHELVES.forEach(blockReg -> {
-            String woodName = blockReg.getId().getPath().replace("_ornate_shelf", "");
-            var slab = getSlab(woodName);
-
-            if (slab != null) {
-                ConditionalRecipe.builder()
-                    // TFC version.
-                    .addCondition(new ModLoadedCondition("tfc"))
-                    .addRecipe(consumer1 -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, blockReg.get(),2)
-                        .pattern("   ")
-                        .pattern("SSS")
-                        .pattern(" II")
-                        .define('S', slab)
-                        .define('I', tfcIronBarsIngredient)
-                        .unlockedBy("always", PlayerTrigger.TriggerInstance.tick())
+        // TFC Ornate Shelf
+        ConditionalRecipe.builder()
+                .addCondition(new ModLoadedCondition("tfc"))
+                .addRecipe(consumer1 -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, PlaceMatBlocks.ORNATE_SHELF.get())
+                        .pattern("IMI")
+                        .define('M', PlaceMatBlocks.PLACE_MAT.get())
+                        .define('I', tfcIronBars)
+                        .unlockedBy("has_chest", has(chests))
                         .save(consumer1))
-                    // Regular version.
-                    .addCondition(TrueCondition.INSTANCE)
-                    .addRecipe(consumer1 -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, blockReg.get(), 2)
-                        .pattern("   ")
-                        .pattern("SSS")
-                        .pattern(" II")
-                        .define('S', slab)
-                        .define('I', Blocks.IRON_BARS)
-                        .unlockedBy("has_iron", has(Tags.Items.INGOTS_IRON))
+                .generateAdvancement()
+                .build(consumer, PlaceMatBlocks.ORNATE_SHELF.getId());
+
+        // TFC Floating Shelf
+        ConditionalRecipe.builder()
+                .addCondition(new ModLoadedCondition("tfc"))
+                .addRecipe(consumer1 -> ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, PlaceMatBlocks.FLOATING_SHELF.get())
+                        .requires(PlaceMatBlocks.ORNATE_SHELF.get())
+                        .unlockedBy("has_chest", has(chests))
                         .save(consumer1))
-                    .generateAdvancement()
-                    .build(consumer, blockReg.getId());
-            }
-        });
+                .generateAdvancement()
+                .build(consumer, PlaceMatBlocks.FLOATING_SHELF.getId());
 
-        PlaceMatBlocks.WOOD_FLOATING_SHELVES.forEach(blockReg -> {
-            String woodName = blockReg.getId().getPath().replace("_floating_shelf", "");
-            var slab = getSlab(woodName);
-            var stairs = getStairs(woodName);
-
-            if (slab != null && stairs != null) {
-                ConditionalRecipe.builder()
-                    .addCondition(TrueCondition.INSTANCE)
-                    .addRecipe(consumer1 -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, blockReg.get(), 2)
-                        .pattern("   ")
-                        .pattern("SSS")
-                        .pattern("  I")
-                        .define('S', slab)
-                        .define('I', stairs)
-                        .unlockedBy(getHasName(slab), has(slab))
-                        .unlockedBy(getHasName(stairs), has(stairs))
+        // TFC Ornate Double Shelf
+        ConditionalRecipe.builder()
+                .addCondition(new ModLoadedCondition("tfc"))
+                .addRecipe(consumer1 -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, PlaceMatBlocks.ORNATE_DOUBLE_SHELF.get(), 2)
+                        .pattern("M")
+                        .pattern("M")
+                        .define('M', PlaceMatBlocks.ORNATE_SHELF.get())
+                        .unlockedBy("has_chest", has(chests))
                         .save(consumer1))
-                    .generateAdvancement()
-                    .build(consumer, blockReg.getId());
-            }
-        });
+                .generateAdvancement()
+                .build(consumer, PlaceMatBlocks.ORNATE_DOUBLE_SHELF.getId());
 
-        PlaceMatBlocks.WOOD_ORNATE_DOUBLE_SHELVES.forEach(blockReg -> {
-            String woodName = blockReg.getId().getPath().replace("_ornate_double_shelf", "");
-            var slab = getSlab(woodName);
-
-            if (slab != null) {
-                ConditionalRecipe.builder()
-                    // TFC version.
-                    .addCondition(new ModLoadedCondition("tfc"))
-                    .addRecipe(consumer1 -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, blockReg.get(),2)
-                        .pattern(" SS")
-                        .pattern("  I")
-                        .pattern(" SS")
-                        .define('S', slab)
-                        .define('I', tfcIronBarsIngredient)
-                        .unlockedBy("always", PlayerTrigger.TriggerInstance.tick())
+        // TFC Basic Coffee Table
+        ConditionalRecipe.builder()
+                .addCondition(new ModLoadedCondition("tfc"))
+                .addRecipe(consumer1 -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, PlaceMatBlocks.COFFEE_TABLE.get())
+                        .pattern("AMA")
+                        .pattern("A A")
+                        .define('M', PlaceMatBlocks.PLACE_MAT.get())
+                        .define('A', axles)
+                        .unlockedBy("has_chest", has(chests))
                         .save(consumer1))
-                    // Regular version.
-                    .addCondition(TrueCondition.INSTANCE)
-                    .addRecipe(consumer1 -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, blockReg.get(), 2)
-                        .pattern(" SS")
-                        .pattern("  I")
-                        .pattern(" SS")
-                        .define('S', slab)
-                        .define('I', Blocks.IRON_BARS)
-                        .unlockedBy("has_iron", has(Tags.Items.INGOTS_IRON))
-                        .save(consumer1))
-                    .generateAdvancement()
-                    .build(consumer, blockReg.getId());
-            }
-        });
+                .generateAdvancement()
+                .build(consumer, PlaceMatBlocks.COFFEE_TABLE.getId());
 
-         */
+        // TFC Ornate Coffee Table
+        ConditionalRecipe.builder()
+                .addCondition(new ModLoadedCondition("tfc"))
+                .addRecipe(consumer1 -> ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, PlaceMatBlocks.COFFEE_TABLE_FLUTED.get())
+                        .requires(PlaceMatBlocks.COFFEE_TABLE.get())
+                        .unlockedBy("has_chest", has(chests))
+                        .save(consumer1))
+                .generateAdvancement()
+                .build(consumer, PlaceMatBlocks.COFFEE_TABLE_FLUTED.getId());
+
+        // TFC Modern Coffee Table
+        ConditionalRecipe.builder()
+                .addCondition(new ModLoadedCondition("tfc"))
+                .addRecipe(consumer1 -> ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, PlaceMatBlocks.COFFEE_TABLE_MODERN.get())
+                        .requires(PlaceMatBlocks.COFFEE_TABLE_FLUTED.get())
+                        .unlockedBy("has_chest", has(chests))
+                        .save(consumer1))
+                .generateAdvancement()
+                .build(consumer, PlaceMatBlocks.COFFEE_TABLE_MODERN.getId());
+
+        // TFC Apron Coffee Table
+        ConditionalRecipe.builder()
+                .addCondition(new ModLoadedCondition("tfc"))
+                .addRecipe(consumer1 -> ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, PlaceMatBlocks.COFFEE_TABLE_APRON.get())
+                        .requires(PlaceMatBlocks.COFFEE_TABLE_MODERN.get())
+                        .unlockedBy("has_chest", has(chests))
+                        .save(consumer1))
+                .generateAdvancement()
+                .build(consumer, PlaceMatBlocks.COFFEE_TABLE_APRON.getId());
+
+        // TFC Apron Dining Table
+        ConditionalRecipe.builder()
+                .addCondition(new ModLoadedCondition("tfc"))
+                .addRecipe(consumer1 -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, PlaceMatBlocks.DINING_TABLE_APRON.get())
+                        .pattern("AMA")
+                        .pattern("A A")
+                        .pattern("A A")
+                        .define('M', PlaceMatBlocks.PLACE_MAT.get())
+                        .define('A', axles)
+                        .unlockedBy("has_chest", has(chests))
+                        .save(consumer1))
+                .generateAdvancement()
+                .build(consumer, PlaceMatBlocks.DINING_TABLE_APRON.getId());
+
+        // TFC Panel Dining Table
+        ConditionalRecipe.builder()
+                .addCondition(new ModLoadedCondition("tfc"))
+                .addRecipe(consumer1 -> ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, PlaceMatBlocks.DINING_TABLE_PANEL.get())
+                        .requires(PlaceMatBlocks.DINING_TABLE_APRON.get())
+                        .unlockedBy("has_chest", has(chests))
+                        .save(consumer1))
+                .generateAdvancement()
+                .build(consumer, PlaceMatBlocks.DINING_TABLE_PANEL.getId());
+
+        // TFC Cloth Dining Table
+        ConditionalRecipe.builder()
+                .addCondition(new ModLoadedCondition("tfc"))
+                .addRecipe(consumer1 -> ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, PlaceMatBlocks.DINING_TABLE_CLOTH.get())
+                        .requires(PlaceMatBlocks.DINING_TABLE_PANEL.get())
+                        .unlockedBy("has_chest", has(chests))
+                        .save(consumer1))
+                .generateAdvancement()
+                .build(consumer, PlaceMatBlocks.DINING_TABLE_CLOTH.getId());
 
         SpecialRecipeBuilder.special(RecipeSerializers.CLEAR_DYNAMIC_COLOR.get())
                 .save(consumer, "place_mats:clear_dynamic_color");
 
         SpecialRecipeBuilder.special(RecipeSerializers.COPY_DYNAMIC_COLOR.get())
                 .save(consumer, "place_mats:copy_dynamic_color");
+
+        for (Block block : ForgeRegistries.BLOCKS.getValues()) {
+            if (block instanceof PlaceMatBlock && block.asItem() != Items.AIR) {
+                Ingredient input = DifferenceIngredient.of(Ingredient.of(PlaceMatTags.Items.PLACE_MATS), Ingredient.of(block));
+                String recipeName = getItemName(block) + "_from_" + PlaceMatTags.Items.PLACE_MATS.location().getPath() + "_stonecutting";
+
+                stonecutter(consumer, input, block, recipeName);
+            }
+        }
+    }
+
+    protected static void stonecutter(Consumer<FinishedRecipe> consumer, Ingredient input, ItemLike output, String recipeName) {
+        SingleItemRecipeBuilder.stonecutting(input, RecipeCategory.BUILDING_BLOCKS, output, 1)
+                .unlockedBy("has_input", has(output))
+                .save(consumer, ResourceLocation.fromNamespaceAndPath(PlaceMatMain.MOD_ID, recipeName));
     }
 }

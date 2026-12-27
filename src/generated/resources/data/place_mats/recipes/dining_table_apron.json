@@ -1,0 +1,34 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "tfc"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "key": {
+          "A": {
+            "tag": "tfc:axles"
+          },
+          "M": {
+            "item": "place_mats:placemat"
+          }
+        },
+        "pattern": [
+          "AMA",
+          "A A",
+          "A A"
+        ],
+        "result": {
+          "item": "place_mats:dining_table_apron"
+        },
+        "show_notification": true
+      }
+    }
+  ]
+}

@@ -63,6 +63,10 @@ public class PlaceMatRegistrate extends AbstractRegistrate<PlaceMatRegistrate> {
         return block(name, factory);
     }
 
+    public BlockBuilder<PlaceMatBlock, PlaceMatRegistrate> placeMat(String name) {
+        return placeMatBlock(name, p -> (PlaceMatBlock) TFCCompat.INSTANCE.createPlaceMatBlock(p, false));
+    }
+
     public BlockBuilder<PlaceMatCardinalBlock, PlaceMatRegistrate> storageRack(String name, boolean cardinal) {
         return placeMatBlock(name, p -> (PlaceMatCardinalBlock) TFCCompat.INSTANCE.createPlaceMatBlock(p, cardinal));
     }
