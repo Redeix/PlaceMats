@@ -45,6 +45,7 @@
   "gui.place_mats.cabinet_maker.value.info": "Light/darkness of a color hue relative to white.",
   "item.place_mats.key": "Key",
   "item.place_mats.texture_bundle_1": "Texture Bundle [1]",
+  "item.place_mats.texture_bundle_2": "Texture Bundle [2]",
   "itemGroup.place_mats.place_mats": "Place Mats",
   "key.categories.place_mats": "Place-Mats",
   "key.place_mats.down": "Lower Elevation",

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.core.Direction;
 import net.minecraft.network.Connection;
 import net.minecraft.world.entity.Entity;
@@ -105,6 +106,8 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
     @Nullable
     private transient Map<Object, List<Object>> cachedStaticItemQuads = null;
     @Nullable
+    private transient List<BakedQuad> cachedDynamicQuads = null;
+    @Nullable
     private transient List<PlacedItem> cachedDynamicRenderItems = null;
 
     public void invalidateItemRenderBatch() {
@@ -125,6 +128,17 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
     public void setCachedItemRenderBatch(@Nullable Map<Object, List<Object>> staticQuads, @Nullable List<PlacedItem> dynamicItems) {
         this.cachedStaticItemQuads = staticQuads;
         this.cachedDynamicRenderItems = dynamicItems;
+    }
+
+    @Override
+    @Nullable
+    public List<BakedQuad> getCachedDynamicQuads() {
+        return this.cachedDynamicQuads;
+    }
+
+    @Override
+    public void setCachedDynamicQuads(@Nullable List<BakedQuad> quads) {
+        this.cachedDynamicQuads = quads;
     }
 
     /**
@@ -277,6 +291,7 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
         if (textures != null) {
             this.dynamicTextures.putAll(textures);
         }
+        invalidateDynamicRenderCache();
         setChanged();
         if (level != null && level.isClientSide) {
             requestModelDataUpdate();
@@ -292,6 +307,7 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
         if (colors != null) {
             this.dynamicColors.putAll(colors);
         }
+        invalidateDynamicRenderCache();
         setChanged();
         if (level != null && level.isClientSide) {
             requestModelDataUpdate();
@@ -309,6 +325,7 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
         if (emissives != null) {
             this.dynamicEmissives.putAll(emissives);
         }
+        invalidateDynamicRenderCache();
         setChanged();
         if (this.level != null && this.level.isClientSide) {
             requestModelDataUpdate();
@@ -337,6 +354,7 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
             this.dynamicMaterials.putAll(materials);
         }
         this.dynamicMaterial = this.dynamicMaterials.get("0");
+        invalidateDynamicRenderCache();
         setChanged();
         if (level != null && level.isClientSide) {
             requestModelDataUpdate();
@@ -363,6 +381,7 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
         } else {
             this.dynamicMaterials.remove("0");
         }
+        invalidateDynamicRenderCache();
         setChanged();
         if (level != null && level.isClientSide) {
             requestModelDataUpdate();
@@ -1369,6 +1388,9 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
     public void setBlockState(@NotNull BlockState newState) {
         BlockState oldState = getBlockState();
         super.setBlockState(newState);
+        if (!oldState.equals(newState)) {
+            invalidateDynamicRenderCache();
+        }
         if (!oldState.isAir() && level != null && !level.isClientSide && !placedItems.isEmpty()) {
             boolean onlyLockChanged = oldState.hasProperty(PlaceMatBlock.LOCKED) && newState.hasProperty(PlaceMatBlock.LOCKED)
                     && oldState.setValue(PlaceMatBlock.LOCKED, LockType.NONE).equals(newState.setValue(PlaceMatBlock.LOCKED, LockType.NONE));

@@ -23,7 +23,7 @@ public final class PlaceMatItems
 
     // Texture Bundles
     // Update TEXTURE_BUNDLE_COUNT to add new bundles.
-    public static final int TEXTURE_BUNDLE_COUNT = 1;
+    public static final int TEXTURE_BUNDLE_COUNT = 2;
     static {
         for (int i = 0; i < TEXTURE_BUNDLE_COUNT; ++i) {
             final int bundleIndex = i + 1;

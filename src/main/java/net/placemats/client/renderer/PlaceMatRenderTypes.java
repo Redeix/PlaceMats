@@ -29,4 +29,26 @@ public class PlaceMatRenderTypes extends RenderType {
                     .setWriteMaskState(COLOR_WRITE)
                     .createCompositeState(true)
     );
+
+    /**
+     * Translucent block RenderType with depth-buffer writes disabled so overlapping
+     * translucent elements within the same block model do not cull each other.
+     */
+    public static final RenderType DYNAMIC_TRANSLUCENT_BLOCK = create(
+            "place_mats_dynamic_translucent_block",
+            DefaultVertexFormat.NEW_ENTITY,
+            VertexFormat.Mode.QUADS,
+            2097152,
+            true,
+            true,
+            RenderType.CompositeState.builder()
+                    .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_CULL_SHADER)
+                    .setTextureState(BLOCK_SHEET_MIPPED)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(CULL)
+                    .setLightmapState(LIGHTMAP)
+                    .setOverlayState(OVERLAY)
+                    .setWriteMaskState(COLOR_DEPTH_WRITE)
+                    .createCompositeState(true)
+    );
 }

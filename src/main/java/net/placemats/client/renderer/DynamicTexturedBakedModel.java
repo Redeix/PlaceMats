@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -27,6 +28,7 @@ import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraftforge.client.ChunkRenderTypeSet;
+import net.minecraftforge.client.RenderTypeHelper;
 import net.minecraftforge.client.model.BakedModelWrapper;
 import net.minecraftforge.client.model.IQuadTransformer;
 import net.minecraftforge.client.model.QuadTransformers;
@@ -51,7 +53,8 @@ public class DynamicTexturedBakedModel extends BakedModelWrapper<BakedModel> {
 
     private static final ThreadLocal<Boolean> THREAD_GUARD = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
-    @Getter private final IDynamicTexturedBlock dynamicBlock;
+    @Getter
+    private final IDynamicTexturedBlock dynamicBlock;
     private final ItemOverrides itemOverrides;
 
     public BakedModel getOriginalModel() {
@@ -94,7 +97,8 @@ public class DynamicTexturedBakedModel extends BakedModelWrapper<BakedModel> {
                             return super.getModelData(level, pos, state, builder.build());
                         }
                     }
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                }
             }
             return super.getModelData(level, pos, state, modelData);
         } finally {
@@ -102,11 +106,55 @@ public class DynamicTexturedBakedModel extends BakedModelWrapper<BakedModel> {
         }
     }
 
-    @Override
-    public @NotNull ChunkRenderTypeSet getRenderTypes(@NotNull BlockState state, @NotNull RandomSource rand, @NotNull ModelData data) {
+    public static boolean isMaterialOrTextureTranslucent(@Nullable BlockState materialState, @Nullable Map<String, ResourceLocation> customTextures, @NotNull RandomSource rand) {
+        if (materialState != null && !(materialState.getBlock() instanceof IDynamicTexturedBlock)) {
+            try {
+                BakedModel matModel = Minecraft.getInstance().getBlockRenderer().getBlockModel(materialState);
+                if (matModel.getRenderTypes(materialState, rand, ModelData.EMPTY).contains(RenderType.translucent())) {
+                    return true;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if (customTextures != null && !customTextures.isEmpty()) {
+            for (ResourceLocation tex : customTextures.values()) {
+                BlockState resolved = IDynamicTexturedBlock.resolveBlockStateFromTexture(tex);
+                if (resolved != null && !(resolved.getBlock() instanceof IDynamicTexturedBlock)) {
+                    try {
+                        BakedModel texModel = Minecraft.getInstance().getBlockRenderer().getBlockModel(resolved);
+                        if (texModel.getRenderTypes(resolved, rand, ModelData.EMPTY).contains(RenderType.translucent())) {
+                            return true;
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean usesDynamicTranslucentPipeline(@NotNull BlockState state, @NotNull RandomSource rand, @NotNull ModelData data) {
         Map<String, Integer> customColors = data.get(DYNAMIC_COLORS_PROPERTY);
+        Map<String, ResourceLocation> customTextures = data.get(DYNAMIC_TEXTURES_PROPERTY);
+        BlockState materialState = data.get(MATERIAL_STATE_PROPERTY);
+
+        boolean hasAnyDynamicData = (customColors != null && !customColors.isEmpty())
+                || (customTextures != null && !customTextures.isEmpty())
+                || materialState != null;
+
         if (customColors != null && customColors.values().stream()
                 .anyMatch(c -> IDynamicTexturedBlock.isRainbowColor(c) || IDynamicTexturedBlock.isMultiColor(c) || DynamicTexturedBakedModel.isTranslucentColor(c))) {
+            return true;
+        }
+        if (this.originalModel.getRenderTypes(state, rand, data).contains(RenderType.translucent())) {
+            return true;
+        }
+        return isMaterialOrTextureTranslucent(materialState, customTextures, rand);
+    }
+
+    @Override
+    public @NotNull ChunkRenderTypeSet getRenderTypes(@NotNull BlockState state, @NotNull RandomSource rand, @NotNull ModelData data) {
+        if (usesDynamicTranslucentPipeline(state, rand, data)) {
             return ChunkRenderTypeSet.none();
         }
         return this.originalModel.getRenderTypes(state, rand, data);
@@ -129,7 +177,8 @@ public class DynamicTexturedBakedModel extends BakedModelWrapper<BakedModel> {
                             return particle;
                         }
                     }
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                }
             }
             return super.getParticleIcon(data);
         } finally {
@@ -148,18 +197,27 @@ public class DynamicTexturedBakedModel extends BakedModelWrapper<BakedModel> {
             return super.getQuads(state, side, rand, extraData, renderType);
         }
 
-        Map<String, Integer> customColors = extraData.get(DYNAMIC_COLORS_PROPERTY);
-        if (customColors != null && customColors.values().stream()
-            .anyMatch(c -> IDynamicTexturedBlock.isRainbowColor(c) || IDynamicTexturedBlock.isMultiColor(c) || DynamicTexturedBakedModel.isTranslucentColor(c))) {
+        if (state != null && usesDynamicTranslucentPipeline(state, rand, extraData)) {
             return Collections.emptyList();
         }
 
+        Map<String, Integer> customColors = extraData.get(DYNAMIC_COLORS_PROPERTY);
         Map<String, ResourceLocation> customTextures = extraData.get(DYNAMIC_TEXTURES_PROPERTY);
         Map<String, Integer> customEmissives = extraData.get(DYNAMIC_EMISSIVES_PROPERTY);
         BlockState materialState = extraData.get(MATERIAL_STATE_PROPERTY);
 
         if ((customTextures == null || customTextures.isEmpty()) && (customColors == null || customColors.isEmpty()) && (customEmissives == null || customEmissives.isEmpty()) && materialState == null) {
-            return super.getQuads(state, side, rand, extraData, renderType);
+            List<BakedQuad> quads = super.getQuads(state, side, rand, extraData, renderType);
+            if (quads.isEmpty() && renderType != null) {
+                quads = super.getQuads(state, side, rand, extraData, null);
+            }
+            if (quads.isEmpty() && renderType == null && state != null) {
+                for (RenderType rt : this.originalModel.getRenderTypes(state, rand, extraData)) {
+                    quads = super.getQuads(state, side, rand, extraData, rt);
+                    if (!quads.isEmpty()) break;
+                }
+            }
+            return quads;
         }
 
         THREAD_GUARD.set(true);
@@ -316,15 +374,18 @@ public class DynamicTexturedBakedModel extends BakedModelWrapper<BakedModel> {
             tint = CabinetMakerTableScreen.getMultiColorAnimation(keywordColor.getMultiColors(), speed);
         }
 
+        // CTM and blockstate material models are only supported on the first material slot ("0")
+        boolean isPrimarySlot = "0".equals(matchedKey);
         BlockState materialForLayer = null;
-        if ("0".equals(matchedKey)) {
+        if (isPrimarySlot) {
             materialForLayer = materialState != null ? materialState : extraData.get(MATERIAL_STATE_PROPERTY);
         }
 
         Direction effectiveDir = getEffectiveDirection(quad);
         boolean useMaterialModel = false;
+        boolean isCtm = false;
         List<BakedQuad> matQuads = null;
-        if (materialForLayer != null && !(materialForLayer.getBlock() instanceof IDynamicTexturedBlock)) {
+        if (isPrimarySlot && materialForLayer != null && !(materialForLayer.getBlock() instanceof IDynamicTexturedBlock)) {
             try {
                 BakedModel materialModel = Minecraft.getInstance().getBlockRenderer().getBlockModel(materialForLayer);
                 if (!(materialModel instanceof DynamicTexturedBakedModel)) {
@@ -345,7 +406,7 @@ public class DynamicTexturedBakedModel extends BakedModelWrapper<BakedModel> {
                         }
                     }
                     if (!matQuads.isEmpty() && isFullFaceCoverage(matQuads, effectiveDir)) {
-                        boolean isCtm = isCtmTextureOrModel(materialModel, materialForLayer, targetTex, matQuads);
+                        isCtm = isCtmTextureOrModel(materialModel, materialForLayer, targetTex, matQuads);
                         if (targetTex == null) {
                             useMaterialModel = true;
                         } else if (isCtm) {
@@ -364,7 +425,11 @@ public class DynamicTexturedBakedModel extends BakedModelWrapper<BakedModel> {
         }
 
         if (useMaterialModel && !matQuads.isEmpty()) {
-            remapQuadWithMaterialQuads(quad, matQuads, tint, emissive, out);
+            if (isCtm || matQuads.size() > 1) {
+                remapQuadWithMaterialQuads(quad, matQuads, tint, emissive, out);
+            } else {
+                out.add(remapSprite(quad, matQuads.get(0).getSprite(), tint, emissive));
+            }
         } else if (targetTex != null) {
             TextureAtlasSprite newSprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(targetTex);
             if (isValidSprite(newSprite)) {
@@ -576,13 +641,11 @@ public class DynamicTexturedBakedModel extends BakedModelWrapper<BakedModel> {
         int[] m1 = lerpVertex(v, stride, e1, (e1 + 1) % 4, t1);
 
         if ((e0 == 0 && e1 == 2) || (e0 == 2 && e1 == 0)) {
-            // Edges 0-1 and 2-3 are split by m0 and m1.
             int[] vA = buildQuadVertices(v, stride, 0, m0, m1, 3);
             int[] vB = buildQuadVertices(v, stride, m0, 1, 2, m1);
             out.add(new BakedQuad(vA, quad.getTintIndex(), quad.getDirection(), quad.getSprite(), quad.isShade(), quad.hasAmbientOcclusion()));
             out.add(new BakedQuad(vB, quad.getTintIndex(), quad.getDirection(), quad.getSprite(), quad.isShade(), quad.hasAmbientOcclusion()));
         } else if ((e0 == 1 && e1 == 3) || (e0 == 3 && e1 == 1)) {
-            // Edges 1-2 and 3-0 are split by m0 and m1.
             int[] vA = buildQuadVertices(v, stride, 0, 1, m0, m1);
             int[] vB = buildQuadVertices(v, stride, m1, m0, 2, 3);
             out.add(new BakedQuad(vA, quad.getTintIndex(), quad.getDirection(), quad.getSprite(), quad.isShade(), quad.hasAmbientOcclusion()));
@@ -632,15 +695,15 @@ public class DynamicTexturedBakedModel extends BakedModelWrapper<BakedModel> {
 
     public static float[] getFaceUV(float x, float y, float z, @Nullable Direction dir) {
         if (dir == null) {
-            return new float[] { x, z };
+            return new float[]{x, z};
         }
         return switch (dir) {
-            case UP -> new float[] { x, z };
-            case DOWN -> new float[] { x, 1.0f - z };
-            case NORTH -> new float[] { 1.0f - x, 1.0f - y };
-            case SOUTH -> new float[] { x, 1.0f - y };
-            case WEST -> new float[] { z, 1.0f - y };
-            case EAST -> new float[] { 1.0f - z, 1.0f - y };
+            case UP -> new float[]{x, z};
+            case DOWN -> new float[]{x, 1.0f - z};
+            case NORTH -> new float[]{1.0f - x, 1.0f - y};
+            case SOUTH -> new float[]{x, 1.0f - y};
+            case WEST -> new float[]{z, 1.0f - y};
+            case EAST -> new float[]{1.0f - z, 1.0f - y};
         };
     }
 
@@ -704,7 +767,7 @@ public class DynamicTexturedBakedModel extends BakedModelWrapper<BakedModel> {
             fracV = Math.max(0f, Math.min(1f, fracV));
             float targetU = spriteMinU + fracU * (spriteMaxU - spriteMinU);
             float targetV = spriteMinV + fracV * (spriteMaxV - spriteMinV);
-            return new float[] { targetU, targetV };
+            return new float[]{targetU, targetV};
         }
     }
 
@@ -778,6 +841,9 @@ public class DynamicTexturedBakedModel extends BakedModelWrapper<BakedModel> {
     }
 
     private static boolean isCtmTextureOrModel(BakedModel materialModel, BlockState materialState, ResourceLocation targetTex, List<BakedQuad> matQuads) {
+        if (matQuads != null && matQuads.size() > 1) {
+            return true;
+        }
         if (targetTex != null) {
             String path = targetTex.getPath().toLowerCase();
             if (path.contains("ctm") || path.contains("connected") || path.contains("fusion") || path.contains("athena")) {
@@ -786,18 +852,39 @@ public class DynamicTexturedBakedModel extends BakedModelWrapper<BakedModel> {
         }
         if (materialModel != null) {
             String className = materialModel.getClass().getName().toLowerCase();
-            if (className.contains("ctm") || className.contains("connected") || className.contains("athena") || className.contains("fusion") || className.contains("continuity")) {
+            if (className.contains("ctbakedmodel") || className.contains("simibubi.create") || className.contains("team.chisel.ctm")) {
                 return true;
             }
         }
         if (matQuads != null) {
-            if (matQuads.size() > 1) {
-                return true;
-            }
             for (BakedQuad mq : matQuads) {
-                String sPath = mq.getSprite().contents().name().getPath().toLowerCase();
+                TextureAtlasSprite sprite = mq.getSprite();
+                String sPath = sprite.contents().name().getPath().toLowerCase();
                 if (sPath.contains("ctm") || sPath.contains("connected") || sPath.contains("fusion") || sPath.contains("athena")) {
                     return true;
+                }
+                int[] v = mq.getVertices();
+                int stride = IQuadTransformer.STRIDE;
+                if (v.length >= stride * 4) {
+                    float minU = Float.MAX_VALUE, maxU = -Float.MAX_VALUE;
+                    float minV = Float.MAX_VALUE, maxV = -Float.MAX_VALUE;
+                    for (int i = 0; i < 4; i++) {
+                        float u = Float.intBitsToFloat(v[i * stride + IQuadTransformer.UV0]);
+                        float vc = Float.intBitsToFloat(v[i * stride + IQuadTransformer.UV0 + 1]);
+                        minU = Math.min(minU, u);
+                        maxU = Math.max(maxU, u);
+                        minV = Math.min(minV, vc);
+                        maxV = Math.max(maxV, vc);
+                    }
+                    float spriteW = sprite.getU1() - sprite.getU0();
+                    float spriteH = sprite.getV1() - sprite.getV0();
+                    if (spriteW > 0 && spriteH > 0) {
+                        float spanU = (maxU - minU) / spriteW;
+                        float spanV = (maxV - minV) / spriteH;
+                        if (spanU < 0.9f || spanV < 0.9f) {
+                            return true;
+                        }
+                    }
                 }
             }
         }
@@ -817,9 +904,9 @@ public class DynamicTexturedBakedModel extends BakedModelWrapper<BakedModel> {
                     return true;
                 }
                 if (remainder.startsWith("_")
-                    || remainder.startsWith("-")
-                    || remainder.startsWith("/")
-                    || remainder.startsWith(".")) {
+                        || remainder.startsWith("-")
+                        || remainder.startsWith("/")
+                        || remainder.startsWith(".")) {
                     return true;
                 }
             }
@@ -834,9 +921,9 @@ public class DynamicTexturedBakedModel extends BakedModelWrapper<BakedModel> {
                     return true;
                 }
                 return remainder.startsWith("_")
-                    || remainder.startsWith("-")
-                    || remainder.startsWith("/")
-                    || remainder.startsWith(".");
+                        || remainder.startsWith("-")
+                        || remainder.startsWith("/")
+                        || remainder.startsWith(".");
             }
         }
         return false;
@@ -916,12 +1003,18 @@ public class DynamicTexturedBakedModel extends BakedModelWrapper<BakedModel> {
 
     @SuppressWarnings("deprecation")
     public static class DynamicTexturedItemBakedModel extends BakedModelWrapper<BakedModel> {
-        @Getter private final DynamicTexturedBakedModel parent;
-        @Getter private final BlockState blockState;
-        @Getter private final BlockState materialState;
-        @Getter private final Map<String, ResourceLocation> customTextures;
-        @Getter private final Map<String, Integer> customColors;
-        @Getter private final Map<String, Integer> customEmissives;
+        @Getter
+        private final DynamicTexturedBakedModel parent;
+        @Getter
+        private final BlockState blockState;
+        @Getter
+        private final BlockState materialState;
+        @Getter
+        private final Map<String, ResourceLocation> customTextures;
+        @Getter
+        private final Map<String, Integer> customColors;
+        @Getter
+        private final Map<String, Integer> customEmissives;
 
         public DynamicTexturedItemBakedModel(DynamicTexturedBakedModel parent, Map<String, ResourceLocation> customTextures) {
             this(parent, null, (BlockState) null, customTextures, Collections.emptyMap(), Collections.emptyMap());
@@ -961,10 +1054,16 @@ public class DynamicTexturedBakedModel extends BakedModelWrapper<BakedModel> {
             this(parent, blockState, dynamicMaterials != null ? dynamicMaterials.get("0") : null, customTextures, customColors, customEmissives);
         }
 
+        private boolean hasTranslucentContent(@NotNull RandomSource rand) {
+            if (customColors.values().stream().anyMatch(DynamicTexturedBakedModel::isTranslucentColor)) {
+                return true;
+            }
+            return DynamicTexturedBakedModel.isMaterialOrTextureTranslucent(this.materialState, this.customTextures, rand);
+        }
+
         @Override
         public @NotNull ChunkRenderTypeSet getRenderTypes(@NotNull BlockState state, @NotNull RandomSource rand, @NotNull ModelData data) {
-            boolean hasTranslucent = customColors.values().stream().anyMatch(DynamicTexturedBakedModel::isTranslucentColor);
-            if (hasTranslucent) {
+            if (hasTranslucentContent(rand)) {
                 return ChunkRenderTypeSet.of(RenderType.translucent());
             }
             return this.originalModel.getRenderTypes(state, rand, data);
@@ -972,13 +1071,12 @@ public class DynamicTexturedBakedModel extends BakedModelWrapper<BakedModel> {
 
         @Override
         public @NotNull List<RenderType> getRenderTypes(@NotNull ItemStack itemStack, boolean fabulous) {
-            boolean hasTranslucent = customColors.values().stream().anyMatch(DynamicTexturedBakedModel::isTranslucentColor);
-            if (hasTranslucent) {
-                return Collections.singletonList(Sheets.translucentItemSheet());
+            if (hasTranslucentContent(RandomSource.create(42L))) {
+                return Collections.singletonList(RenderTypeHelper.getEntityRenderType(RenderType.translucent(), fabulous));
             }
             List<RenderType> types = this.originalModel.getRenderTypes(itemStack, fabulous);
             if (types.isEmpty()) {
-                return List.of(net.minecraftforge.client.RenderTypeHelper.getFallbackItemRenderType(itemStack, this.originalModel, fabulous));
+                return List.of(RenderTypeHelper.getFallbackItemRenderType(itemStack, this.originalModel, fabulous));
             }
             return types;
         }
@@ -997,8 +1095,11 @@ public class DynamicTexturedBakedModel extends BakedModelWrapper<BakedModel> {
 
         @Override
         public @NotNull List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, @NotNull RandomSource rand, @NotNull ModelData extraData, @Nullable RenderType renderType) {
-            boolean hasTranslucent = customColors.values().stream().anyMatch(DynamicTexturedBakedModel::isTranslucentColor);
-            if (hasTranslucent && renderType != null && renderType != Sheets.translucentItemSheet() && renderType != RenderType.translucent()) {
+            boolean hasTranslucent = hasTranslucentContent(rand);
+            if (hasTranslucent && renderType != null
+                    && renderType != Sheets.translucentCullBlockSheet()
+                    && renderType != Sheets.translucentItemSheet()
+                    && renderType != RenderType.translucent()) {
                 return Collections.emptyList();
             }
             BlockState targetState = state != null ? state : this.blockState;
@@ -1031,12 +1132,12 @@ public class DynamicTexturedBakedModel extends BakedModelWrapper<BakedModel> {
                     wrappedPasses.add(this);
                 } else {
                     wrappedPasses.add(new DynamicTexturedItemBakedModel(
-                        new DynamicTexturedBakedModel(pass, this.parent.getDynamicBlock()),
-                        this.blockState,
-                        this.materialState,
-                        this.customTextures,
-                        this.customColors,
-                        this.customEmissives
+                            new DynamicTexturedBakedModel(pass, this.parent.getDynamicBlock()),
+                            this.blockState,
+                            this.materialState,
+                            this.customTextures,
+                            this.customColors,
+                            this.customEmissives
                     ));
                 }
             }
