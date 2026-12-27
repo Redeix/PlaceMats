@@ -141,9 +141,6 @@ public class DynamicTexturedBakedModel extends BakedModelWrapper<BakedModel> {
         boolean hasAnyDynamicData = (customColors != null && !customColors.isEmpty())
                 || (customTextures != null && !customTextures.isEmpty())
                 || materialState != null;
-        if (!hasAnyDynamicData) {
-            return false;
-        }
 
         if (customColors != null && customColors.values().stream()
                 .anyMatch(c -> IDynamicTexturedBlock.isRainbowColor(c) || IDynamicTexturedBlock.isMultiColor(c) || DynamicTexturedBakedModel.isTranslucentColor(c))) {
