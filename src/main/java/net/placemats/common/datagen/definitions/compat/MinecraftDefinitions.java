@@ -13,7 +13,6 @@ public enum MinecraftDefinitions implements IPlaceMatDefinition
     // Food
     APPLE(new Definition("minecraft:apple").size(0.19f, 0.19f).scale(1f).flat(false)
         .model(Definition.parentModel("place_mats:render/minecraft/food/apple", "place_mats:render/3x3_food", new String[]{"0", "place_mats:item/render/tfc/food/red_apple"}))),
-    CAKE(new Definition("minecraft:cake").size(0.45f, 0.45f, 0.25f).scale(0.5f).flat(false).maxStackSize(1).simulateBlock()),
     // Bottles
     GLASS_BOTTLE(genericBottle("minecraft:glass_bottle", "glass", "place_mats:item/render/empty", "potion")),
     HONEY_BOTTLE(genericBottle("minecraft:honey_bottle", "honey", "minecraft:block/honey_block_side", "potion")),

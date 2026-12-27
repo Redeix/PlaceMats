@@ -12,6 +12,7 @@ import net.minecraft.world.item.LingeringPotionItem;
 import net.minecraft.world.item.MilkBucketItem;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.SplashPotionItem;
+import net.minecraft.world.level.block.CakeBlock;
 import net.minecraft.world.phys.Vec2;
 import net.placemats.PlaceMatMain;
 import net.placemats.common.data.resource.DefinitionManager.PlaceMatDefinition;
@@ -100,6 +101,50 @@ public final class DefaultPlaceMatDefinitions {
             List.of()
     );
 
+    public static final PlaceMatDefinition DEFAULT_CAKE = new PlaceMatDefinition(
+            new Vec2(0.45f, 0.45f),
+            null,
+            null,
+            0.5f,
+            false,
+            0.25f,
+            true,
+            true,
+            1,
+            false,
+            null,
+            Map.of(),
+            null,
+            null,
+            true,
+            true,
+            true,
+            null,
+            List.of()
+    );
+
+    public static final PlaceMatDefinition DEFAULT_CAKE_ROTTEN = new PlaceMatDefinition(
+            new Vec2(0.45f, 0.45f),
+            null,
+            null,
+            0.5f,
+            false,
+            0.25f,
+            true,
+            true,
+            1,
+            false,
+            null,
+            Map.of(-1, 0x6062D300),
+            null,
+            null,
+            true,
+            true,
+            true,
+            null,
+            List.of()
+    );
+
     private DefaultPlaceMatDefinitions() {}
 
     private static PlaceMatDefinition createDefaultPotion(ResourceLocation model) {
@@ -160,6 +205,9 @@ public final class DefaultPlaceMatDefinitions {
         }
         if (TFCCompat.INSTANCE.isIngot(stack)) {
             return TFC_INGOT;
+        }
+        if (item instanceof BlockItem blockItem && blockItem.getBlock() instanceof CakeBlock) {
+            return TFCCompat.INSTANCE.isRotten(stack) ? DEFAULT_CAKE_ROTTEN : DEFAULT_CAKE;
         }
         return standardDefault(item);
     }
