@@ -63,8 +63,7 @@ public class ClearDynamicColorRecipe extends CustomRecipe {
         }
 
         ItemStack result = targetStack.copyWithCount(1);
-        IDynamicTexturedBlock.setDynamicColors(result, Collections.emptyMap());
-        IDynamicTexturedBlock.setDynamicTextures(result, Collections.emptyMap());
+        result.setTag(null);
         return result;
     }
 
