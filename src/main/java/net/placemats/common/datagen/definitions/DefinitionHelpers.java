@@ -99,7 +99,7 @@ public class DefinitionHelpers {
                 .scale(0.6f)
                 .flat(false)
                 .model(modelPath)
-                .condition(Condition.isRotten(), d -> d.tint(1, "#003303"));
+                .condition(Condition.isRotten(), d -> d.tint(-1, "#94DE69"));
     }
 
     /**
