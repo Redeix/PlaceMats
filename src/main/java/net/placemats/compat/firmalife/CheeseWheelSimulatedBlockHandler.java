@@ -203,7 +203,7 @@ public class CheeseWheelSimulatedBlockHandler implements ISimulatedBlockHandler 
                 tooltip.add(Component.translatable("tfc.jade.time_left", Calendars.get(level).getTimeDelta(ticksLeft)));
             }
         } else {
-            tooltip.add(Component.translatable("firmalife.jade.not_aging").withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("firmalife.jade.not_aging").withStyle(ChatFormatting.DARK_PURPLE));
         }
         tooltip.add(Component.translatable("firmalife.jade.food_age", FLHelpers.translateEnum(state.getValue(CheeseWheelBlock.AGE))));
 

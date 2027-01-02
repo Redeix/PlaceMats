@@ -139,64 +139,62 @@ public class TFCCompatImpl implements TFCCompat {
         IFood food = FoodCapability.get(stack);
         if (food != null) {
             // Expiration.
-            if (Screen.hasAltDown()) {
-                if (food.isRotten()) {
-                    text.add(Component.translatable("tfc.tooltip.food_rotten").withStyle(ChatFormatting.RED));
+            if (food.isRotten()) {
+                text.add(Component.translatable("tfc.tooltip.food_rotten").withStyle(ChatFormatting.RED));
+            } else {
+                final long rottenDate = food.getRottenDate();
+                if (rottenDate == FoodHandler.NEVER_DECAY_DATE) {
+                    if (!food.isTransientNonDecaying()) {
+                        text.add(Component.translatable("tfc.tooltip.food_infinite_expiry").withStyle(ChatFormatting.GOLD));
+                    }
                 } else {
-                    final long rottenDate = food.getRottenDate();
-                    if (rottenDate == FoodHandler.NEVER_DECAY_DATE) {
-                        if (!food.isTransientNonDecaying()) {
-                            text.add(Component.translatable("tfc.tooltip.food_infinite_expiry").withStyle(ChatFormatting.GOLD));
-                        }
-                    } else {
-                        final long rottenCalendarTime = Calendars.CLIENT.ticksToCalendarTicks(rottenDate);
-                        final long ticksRemaining = rottenDate - Calendars.CLIENT.getTicks();
+                    final long rottenCalendarTime = Calendars.CLIENT.ticksToCalendarTicks(rottenDate);
+                    final long ticksRemaining = rottenDate - Calendars.CLIENT.getTicks();
 
-                        final MutableComponent expiryTooltip = switch (TFCConfig.CLIENT.foodExpiryTooltipStyle.get()) {
-                            case EXPIRY -> Component.translatable("tfc.tooltip.food_expiry_date", ICalendar.getTimeAndDate(rottenCalendarTime, Calendars.CLIENT.getCalendarDaysInMonth()));
-                            case TIME_LEFT -> Component.translatable("tfc.tooltip.food_expiry_left", Calendars.CLIENT.getTimeDelta(ticksRemaining));
-                            case BOTH -> Component.translatable("tfc.tooltip.food_expiry_date_and_left", ICalendar.getTimeAndDate(rottenCalendarTime, Calendars.CLIENT.getCalendarDaysInMonth()),
-                                    Calendars.CLIENT.getTimeDelta(ticksRemaining));
-                            default -> null;
-                        };
-                        if (expiryTooltip != null) {
-                            text.add(expiryTooltip.withStyle(ChatFormatting.DARK_GREEN));
-                        }
+                    final MutableComponent expiryTooltip = switch (TFCConfig.CLIENT.foodExpiryTooltipStyle.get()) {
+                        case EXPIRY -> Component.translatable("tfc.tooltip.food_expiry_date", ICalendar.getTimeAndDate(rottenCalendarTime, Calendars.CLIENT.getCalendarDaysInMonth()));
+                        case TIME_LEFT -> Component.translatable("tfc.tooltip.food_expiry_left", Calendars.CLIENT.getTimeDelta(ticksRemaining));
+                        case BOTH -> Component.translatable("tfc.tooltip.food_expiry_date_and_left", ICalendar.getTimeAndDate(rottenCalendarTime, Calendars.CLIENT.getCalendarDaysInMonth()),
+                                Calendars.CLIENT.getTimeDelta(ticksRemaining));
+                        default -> null;
+                    };
+                    if (expiryTooltip != null) {
+                        text.add(expiryTooltip.withStyle(ChatFormatting.DARK_GREEN));
                     }
                 }
+            }
 
-                // Nutrition.
-                text.add(Component.translatable("tfc.tooltip.nutrition").withStyle(ChatFormatting.GRAY));
+            // Nutrition.
+            text.add(Component.translatable("tfc.tooltip.nutrition").withStyle(ChatFormatting.GRAY));
 
-                boolean any = false;
-                if (!food.isRotten()) {
-                    final FoodData data = food.getData();
+            boolean any = false;
+            if (!food.isRotten()) {
+                final FoodData data = food.getData();
 
-                    float saturation = data.saturation();
-                    if (saturation > 0) {
-                        text.add(Component.translatable("tfc.tooltip.nutrition_saturation", String.format("%d", (int) (saturation * 5))).withStyle(ChatFormatting.GRAY));
+                float saturation = data.saturation();
+                if (saturation > 0) {
+                    text.add(Component.translatable("tfc.tooltip.nutrition_saturation", String.format("%d", (int) (saturation * 5))).withStyle(ChatFormatting.GRAY));
+                    any = true;
+                }
+                int water = (int) data.water();
+                if (water > 0) {
+                    text.add(Component.translatable("tfc.tooltip.nutrition_water", String.format("%d", water)).withStyle(ChatFormatting.GRAY));
+                    any = true;
+                }
+
+                for (Nutrient nutrient : Nutrient.VALUES) {
+                    float value = data.nutrient(nutrient);
+                    if (value > 0) {
+                        text.add(Component.literal(" - ")
+                                .append(Helpers.translateEnum(nutrient))
+                                .append(": " + String.format("%.1f", value))
+                                .withStyle(nutrient.getColor()));
                         any = true;
                     }
-                    int water = (int) data.water();
-                    if (water > 0) {
-                        text.add(Component.translatable("tfc.tooltip.nutrition_water", String.format("%d", water)).withStyle(ChatFormatting.GRAY));
-                        any = true;
-                    }
-
-                    for (Nutrient nutrient : Nutrient.VALUES) {
-                        float value = data.nutrient(nutrient);
-                        if (value > 0) {
-                            text.add(Component.literal(" - ")
-                                    .append(Helpers.translateEnum(nutrient))
-                                    .append(": " + String.format("%.1f", value))
-                                    .withStyle(nutrient.getColor()));
-                            any = true;
-                        }
-                    }
                 }
-                if (!any) {
-                    text.add(Component.translatable("tfc.tooltip.nutrition_none").withStyle(ChatFormatting.GRAY));
-                }
+            }
+            if (!any) {
+                text.add(Component.translatable("tfc.tooltip.nutrition_none").withStyle(ChatFormatting.GRAY));
             }
 
             // Add info for each trait.
