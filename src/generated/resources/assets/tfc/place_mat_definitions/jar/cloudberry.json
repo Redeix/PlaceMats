@@ -3,7 +3,7 @@
     {
       "condition": "place_mats:is_rotten",
       "tint_colors": {
-        "1": -16764157
+        "-1": -7020951
       }
     }
   ],

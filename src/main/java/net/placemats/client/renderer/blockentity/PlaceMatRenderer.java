@@ -188,9 +188,8 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
                 continue;
             }
 
-            // If the item uses vanilla ItemColors and isn't ignoring tints or overridden by tintColors, keep normal path so colors stay.
-            boolean hasCustomTintOverride = !disableCustomModels && ((def.tintColors() != null && !def.tintColors().isEmpty()) || def.ignoreItemTints() || stackToRender.getItem() instanceof PotionItem);
-            if (!hasCustomTintOverride && hasTintedQuads(model, rand)) {
+            // If the transformed model still has tinted quads relying on ItemColors, keep normal path so colors stay.
+            if (hasTintedQuads(model, rand)) {
                 dynamicItemsOut.add(placed);
                 continue;
             }
@@ -430,7 +429,9 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
             boolean disableCustomModels) {
 
         boolean isRotten = !disableCustomModels && def.modelRotten() != null && TFCCompat.INSTANCE.isRotten(stackToRender);
-        if (placed.getCachedRenderModel() instanceof BakedModel cached && placed.isCachedModelRotten() == isRotten) {
+        if (placed.getCachedRenderModel() instanceof BakedModel cached
+                && placed.isCachedModelRotten() == isRotten
+                && placed.getCachedRenderDef() == def) {
             return cached;
         }
 
@@ -451,7 +452,7 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
         if (!disableCustomModels) {
             model = getTransformedModel(model, def, stackToRender);
         }
-        placed.setCachedRenderModel(model, isRotten);
+        placed.setCachedRenderModel(model, def, isRotten);
         return model;
     }
 

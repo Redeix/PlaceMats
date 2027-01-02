@@ -1405,12 +1405,21 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
 
         if (!placedItems.isEmpty()) {
             boolean isClient = level.isClientSide;
+            boolean checkRotten = isClient && (level.getGameTime() % 20L == 0L);
+            boolean anyRottenChanged = false;
             for (PlacedItem placed : placedItems) {
                 if (isClient) {
                     placed.tick();
+                    if (checkRotten && placed.hasRottenStateChanged()) {
+                        placed.invalidateRenderCache();
+                        anyRottenChanged = true;
+                    }
                 } else if (placed.getSimulatedState() != null) {
                     SimulatedBlockRegistry.tick(this, placed, level);
                 }
+            }
+            if (anyRottenChanged) {
+                invalidateItemRenderBatch();
             }
         }
 
@@ -1729,23 +1738,36 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
         private transient boolean rangeResolved = false;
         @Nullable
         private transient Object cachedRenderModel;
+        @Nullable
+        private transient DefinitionManager.PlaceMatDefinition cachedRenderDef;
         @Getter
         private transient boolean cachedModelRotten = false;
         @Nullable
         private transient DefinitionManager.PlaceMatDefinition cachedDefinition;
+        private transient boolean cachedDefinitionRotten = false;
 
         public DefinitionManager.PlaceMatDefinition getOrResolveDefinition(PlaceMatBlockEntity be, @Nullable PlacementRange range) {
-            if (this.cachedDefinition == null) {
+            boolean isRotten = TFCCompat.INSTANCE.isRotten(this.stack);
+            if (this.cachedDefinition == null || this.cachedDefinitionRotten != isRotten) {
                 this.cachedDefinition = be.getEffectiveDefinition(this.stack, range, this.simulatedState);
+                this.cachedDefinitionRotten = isRotten;
+                this.cachedRenderModel = null;
+                this.cachedRenderDef = null;
             }
             return this.cachedDefinition;
+        }
+
+        public boolean hasRottenStateChanged() {
+            return this.cachedDefinition != null && this.cachedDefinitionRotten != TFCCompat.INSTANCE.isRotten(this.stack);
         }
 
         public void invalidateRenderCache() {
             this.cachedRange = null;
             this.rangeResolved = false;
             this.cachedRenderModel = null;
+            this.cachedRenderDef = null;
             this.cachedDefinition = null;
+            this.cachedDefinitionRotten = false;
         }
 
         @Nullable
@@ -1762,8 +1784,14 @@ public class PlaceMatBlockEntity extends BlockEntity implements IDynamicTextured
             return this.cachedRenderModel;
         }
 
-        public void setCachedRenderModel(@Nullable Object model, boolean rotten) {
+        @Nullable
+        public DefinitionManager.PlaceMatDefinition getCachedRenderDef() {
+            return this.cachedRenderDef;
+        }
+
+        public void setCachedRenderModel(@Nullable Object model, @Nullable DefinitionManager.PlaceMatDefinition def, boolean rotten) {
             this.cachedRenderModel = model;
+            this.cachedRenderDef = def;
             this.cachedModelRotten = rotten;
         }
 
