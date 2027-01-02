@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -24,6 +25,7 @@ import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
@@ -40,6 +42,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.minecraftforge.client.model.BakedModelWrapper;
@@ -73,6 +76,51 @@ import org.joml.Vector4f;
 
 @SuppressWarnings({"deprecation", "unused"})
 public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity> {
+    private static final Map<PlaceMatBlockEntity, QueuedTranslucentRender> QUEUED_TRANSLUCENT_RENDERS = new LinkedHashMap<>();
+
+    private static final VertexConsumer NO_OP_VERTEX_CONSUMER = new VertexConsumer() {
+        @Override
+        public @NotNull VertexConsumer vertex(double x, double y, double z) {
+            return this;
+        }
+
+        @Override
+        public @NotNull VertexConsumer color(int red, int green, int blue, int alpha) {
+            return this;
+        }
+
+        @Override
+        public @NotNull VertexConsumer uv(float u, float v) {
+            return this;
+        }
+
+        @Override
+        public @NotNull VertexConsumer overlayCoords(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public @NotNull VertexConsumer uv2(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public @NotNull VertexConsumer normal(float x, float y, float z) {
+            return this;
+        }
+
+        @Override
+        public void endVertex() {}
+
+        @Override
+        public void defaultColor(int red, int green, int blue, int alpha) {}
+
+        @Override
+        public void unsetDefaultColor() {}
+    };
+
+    private record QueuedTranslucentRender(PlaceMatBlockEntity be, int packedLight, int packedOverlay, boolean anyMoving) {}
+
     private final ItemRenderer itemRenderer;
 
     public PlaceMatRenderer(BlockEntityRendererProvider.Context context) {
@@ -112,10 +160,17 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
                 }
             }
 
+            boolean canDeferTranslucent = be.getLevel() != null && be.getLevel() == Minecraft.getInstance().level;
+            TranslucentDeferringBuffer deferringBuffer = canDeferTranslucent ? new TranslucentDeferringBuffer(buffer) : null;
+            MultiBufferSource itemBuffer = canDeferTranslucent ? deferringBuffer : wrapBufferForPlacedItems(buffer);
+
             if (anyMoving) {
                 be.invalidateItemRenderBatch();
                 for (PlacedItem placed : items) {
-                    renderSinglePlacedItem(be, pmb, placed, poseStack, buffer, packedLight, packedOverlay);
+                    renderSinglePlacedItem(be, pmb, placed, poseStack, itemBuffer, packedLight, packedOverlay, this.itemRenderer);
+                }
+                if (canDeferTranslucent && deferringBuffer.hasTranslucent) {
+                    QUEUED_TRANSLUCENT_RENDERS.put(be, new QueuedTranslucentRender(be, packedLight, packedOverlay, true));
                 }
             } else {
                 Map<Object, List<Object>> staticBatch = be.getCachedStaticItemQuads();
@@ -128,9 +183,12 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
                     be.setCachedItemRenderBatch(staticBatch, dynamicItems);
                 }
 
-                // Render all static items in one call per RenderType.
+                // Render opaque static batches first. Translucent batches are sent after translucent blocks.
                 for (Map.Entry<Object, List<Object>> entry : staticBatch.entrySet()) {
                     RenderType rt = (RenderType) entry.getKey();
+                    if (rt == PlaceMatRenderTypes.PLACED_ITEM_TRANSLUCENT) {
+                        continue;
+                    }
                     List<BakedQuad> quads = (List<BakedQuad>) (List<?>) entry.getValue();
                     if (!quads.isEmpty()) {
                         VertexConsumer consumer = buffer.getBuffer(rt);
@@ -140,8 +198,24 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
 
                 // Render any items that require special dynamic renderers.
                 for (PlacedItem placed : dynamicItems) {
-                    renderSinglePlacedItem(be, pmb, placed, poseStack, buffer, packedLight, packedOverlay);
+                    renderSinglePlacedItem(be, pmb, placed, poseStack, itemBuffer, packedLight, packedOverlay, this.itemRenderer);
                 }
+
+                List<Object> translucentQuads = staticBatch.get(PlaceMatRenderTypes.PLACED_ITEM_TRANSLUCENT);
+                boolean hasTranslucentStatic = translucentQuads != null && !translucentQuads.isEmpty();
+                if (canDeferTranslucent) {
+                    if (hasTranslucentStatic || deferringBuffer.hasTranslucent) {
+                        QUEUED_TRANSLUCENT_RENDERS.put(be, new QueuedTranslucentRender(be, packedLight, packedOverlay, false));
+                    }
+                } else if (hasTranslucentStatic) {
+                    List<BakedQuad> quads = (List<BakedQuad>) (List<?>) translucentQuads;
+                    VertexConsumer consumer = buffer.getBuffer(PlaceMatRenderTypes.PLACED_ITEM_TRANSLUCENT);
+                    itemRenderer.renderQuadList(poseStack, consumer, quads, ItemStack.EMPTY, packedLight, packedOverlay);
+                }
+            }
+
+            if (!canDeferTranslucent && buffer instanceof MultiBufferSource.BufferSource bufferSource) {
+                bufferSource.endBatch(PlaceMatRenderTypes.PLACED_ITEM_TRANSLUCENT);
             }
 
             poseStack.popPose();
@@ -182,7 +256,7 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
                 continue;
             }
 
-            BakedModel model = resolveOrCachePlacedModel(be, placed, def, stackToRender, disableCustomModels);
+            BakedModel model = resolveOrCachePlacedModel(this.itemRenderer, be, placed, def, stackToRender, disableCustomModels);
             if (model.isCustomRenderer()) {
                 dynamicItemsOut.add(placed);
                 continue;
@@ -208,8 +282,9 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
                 RenderType rt = renderTypes.isEmpty()
                         ? RenderTypeHelper.getFallbackItemRenderType(stackToRender, pass, false)
                         : renderTypes.get(0);
+                RenderType batchRt = remapPlacedItemRenderType(rt);
 
-                List<Object> batchList = staticBatchOut.computeIfAbsent(rt, k -> new ArrayList<>());
+                List<Object> batchList = staticBatchOut.computeIfAbsent(batchRt, k -> new ArrayList<>());
 
                 boolean foundAny = false;
                 for (Direction side : Direction.values()) {
@@ -246,6 +321,125 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
             }
 
             localPose.popPose();
+        }
+    }
+
+    /**
+     * Renders all queued translucent placed items after translucent world blocks so they
+     * blend over placemat blocks without being occluded or culling geometry behind them.
+     */
+    @SuppressWarnings("unchecked")
+    public static void renderQueuedTranslucentItems(PoseStack poseStack, MultiBufferSource.BufferSource buffer, Vec3 camPos) {
+        if (QUEUED_TRANSLUCENT_RENDERS.isEmpty()) {
+            return;
+        }
+
+        List<QueuedTranslucentRender> renders = new ArrayList<>(QUEUED_TRANSLUCENT_RENDERS.values());
+        QUEUED_TRANSLUCENT_RENDERS.clear();
+
+        renders.sort((a, b) -> Double.compare(
+                b.be().getBlockPos().getCenter().distanceToSqr(camPos),
+                a.be().getBlockPos().getCenter().distanceToSqr(camPos)
+        ));
+
+        ItemRenderer itemRenderer = Minecraft.getInstance().getItemRenderer();
+        MultiBufferSource translucentOnlyBuffer = wrapBufferTranslucentOnly(buffer);
+
+        for (QueuedTranslucentRender entry : renders) {
+            PlaceMatBlockEntity be = entry.be();
+            if (be.isRemoved() || be.getLevel() == null) {
+                continue;
+            }
+            BlockState state = be.getBlockState();
+            if (!(state.getBlock() instanceof PlaceMatBlock pmb)) {
+                continue;
+            }
+            List<PlacedItem> items = be.getPlacedItems();
+            if (items.isEmpty()) {
+                continue;
+            }
+
+            BlockPos pos = be.getBlockPos();
+            Direction facing = (pmb.isRotateZones() && state.hasProperty(PlaceMatCardinalBlock.FACING)) ? state.getValue(PlaceMatCardinalBlock.FACING) : Direction.NORTH;
+
+            poseStack.pushPose();
+            try {
+                poseStack.translate(pos.getX() - camPos.x, pos.getY() - camPos.y, pos.getZ() - camPos.z);
+                poseStack.translate(0.5, 0, 0.5);
+                if (facing != Direction.NORTH) {
+                    poseStack.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
+                }
+                poseStack.translate(-0.5, 0, -0.5);
+
+                if (entry.anyMoving()) {
+                    for (PlacedItem placed : items) {
+                        renderSinglePlacedItem(be, pmb, placed, poseStack, translucentOnlyBuffer, entry.packedLight(), entry.packedOverlay(), itemRenderer);
+                    }
+                } else {
+                    Map<Object, List<Object>> staticBatch = be.getCachedStaticItemQuads();
+                    if (staticBatch != null) {
+                        List<Object> translucentQuads = staticBatch.get(PlaceMatRenderTypes.PLACED_ITEM_TRANSLUCENT);
+                        if (translucentQuads != null && !translucentQuads.isEmpty()) {
+                            List<BakedQuad> quads = (List<BakedQuad>) (List<?>) translucentQuads;
+                            VertexConsumer consumer = buffer.getBuffer(PlaceMatRenderTypes.PLACED_ITEM_TRANSLUCENT);
+                            itemRenderer.renderQuadList(poseStack, consumer, quads, ItemStack.EMPTY, entry.packedLight(), entry.packedOverlay());
+                        }
+                    }
+
+                    List<PlacedItem> dynamicItems = be.getCachedDynamicRenderItems();
+                    if (dynamicItems != null) {
+                        for (PlacedItem placed : dynamicItems) {
+                            renderSinglePlacedItem(be, pmb, placed, poseStack, translucentOnlyBuffer, entry.packedLight(), entry.packedOverlay(), itemRenderer);
+                        }
+                    }
+                }
+            } finally {
+                poseStack.popPose();
+            }
+        }
+
+        buffer.endBatch(PlaceMatRenderTypes.PLACED_ITEM_TRANSLUCENT);
+    }
+
+    private static MultiBufferSource wrapBufferForPlacedItems(MultiBufferSource buffer) {
+        return rt -> buffer.getBuffer(remapPlacedItemRenderType(rt));
+    }
+
+    private static MultiBufferSource wrapBufferTranslucentOnly(MultiBufferSource buffer) {
+        return rt -> isTranslucentPlacedItemRenderType(rt)
+                ? buffer.getBuffer(PlaceMatRenderTypes.PLACED_ITEM_TRANSLUCENT)
+                : NO_OP_VERTEX_CONSUMER;
+    }
+
+    private static boolean isTranslucentPlacedItemRenderType(RenderType rt) {
+        return rt == PlaceMatRenderTypes.PLACED_ITEM_TRANSLUCENT
+                || rt == RenderType.translucent()
+                || rt == Sheets.translucentCullBlockSheet()
+                || rt == Sheets.translucentItemSheet();
+    }
+
+    private static RenderType remapPlacedItemRenderType(RenderType rt) {
+        if (isTranslucentPlacedItemRenderType(rt)) {
+            return PlaceMatRenderTypes.PLACED_ITEM_TRANSLUCENT;
+        }
+        return rt;
+    }
+
+    private static final class TranslucentDeferringBuffer implements MultiBufferSource {
+        private final MultiBufferSource delegate;
+        private boolean hasTranslucent = false;
+
+        private TranslucentDeferringBuffer(MultiBufferSource delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public @NotNull VertexConsumer getBuffer(@NotNull RenderType rt) {
+            if (isTranslucentPlacedItemRenderType(rt)) {
+                this.hasTranslucent = true;
+                return NO_OP_VERTEX_CONSUMER;
+            }
+            return this.delegate.getBuffer(rt);
         }
     }
 
@@ -297,14 +491,15 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
         return new BakedQuad(v, quad.getTintIndex(), quad.getDirection(), quad.getSprite(), quad.isShade(), quad.hasAmbientOcclusion());
     }
 
-    private void renderSinglePlacedItem(
+    private static void renderSinglePlacedItem(
             PlaceMatBlockEntity be,
             PlaceMatBlock pmb,
             PlacedItem placed,
             PoseStack poseStack,
             MultiBufferSource buffer,
             int packedLight,
-            int packedOverlay) {
+            int packedOverlay,
+            ItemRenderer itemRenderer) {
 
         poseStack.pushPose();
 
@@ -356,7 +551,7 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
             poseStack.pushPose();
         }
 
-        BakedModel model = resolveOrCachePlacedModel(be, placed, def, stackToRender, disableCustomModels);
+        BakedModel model = resolveOrCachePlacedModel(itemRenderer, be, placed, def, stackToRender, disableCustomModels);
         applyPlacedItemPose(be, placed, range, def, model, disableLayFlat, poseStack);
 
         itemRenderer.render(stackToRender, ItemDisplayContext.FIXED, false, poseStack, buffer, packedLight, packedOverlay, model);
@@ -421,7 +616,8 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
         }
     }
 
-    private BakedModel resolveOrCachePlacedModel(
+    private static BakedModel resolveOrCachePlacedModel(
+            ItemRenderer itemRenderer,
             PlaceMatBlockEntity be,
             PlacedItem placed,
             DefinitionManager.PlaceMatDefinition def,
@@ -439,15 +635,15 @@ public class PlaceMatRenderer implements BlockEntityRenderer<PlaceMatBlockEntity
         if (isRotten) {
             model = itemRenderer.getItemModelShaper().getModelManager().getModel(def.modelRotten());
             if (model == itemRenderer.getItemModelShaper().getModelManager().getMissingModel()) {
-                model = resolvePlacedFallbackModel(stackToRender, placed.getSimulatedState(), be, disableCustomModels);
+                model = resolvePlacedFallbackModel(itemRenderer, stackToRender, placed.getSimulatedState(), be, disableCustomModels);
             }
         } else if (!disableCustomModels && def.model() != null && DefaultPlaceMatDefinitions.isNotVirtualModel(def.model())) {
             model = itemRenderer.getItemModelShaper().getModelManager().getModel(def.model());
             if (model == itemRenderer.getItemModelShaper().getModelManager().getMissingModel()) {
-                model = resolvePlacedFallbackModel(stackToRender, placed.getSimulatedState(), be, disableCustomModels);
+                model = resolvePlacedFallbackModel(itemRenderer, stackToRender, placed.getSimulatedState(), be, disableCustomModels);
             }
         } else {
-            model = resolvePlacedFallbackModel(stackToRender, placed.getSimulatedState(), be, disableCustomModels);
+            model = resolvePlacedFallbackModel(itemRenderer, stackToRender, placed.getSimulatedState(), be, disableCustomModels);
         }
         if (!disableCustomModels) {
             model = getTransformedModel(model, def, stackToRender);

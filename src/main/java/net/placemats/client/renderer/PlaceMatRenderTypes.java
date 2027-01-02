@@ -51,4 +51,27 @@ public class PlaceMatRenderTypes extends RenderType {
                     .setWriteMaskState(COLOR_DEPTH_WRITE)
                     .createCompositeState(true)
     );
+
+    /**
+     * Translucent RenderType for placed items with depth-buffer writes disabled so
+     * translucent placed items like stained-glass do not occlude placemat blocks or
+     * other translucent geometry rendered afterward.
+     */
+    public static final RenderType PLACED_ITEM_TRANSLUCENT = create(
+            "place_mats_placed_item_translucent",
+            DefaultVertexFormat.NEW_ENTITY,
+            VertexFormat.Mode.QUADS,
+            2097152,
+            true,
+            true,
+            RenderType.CompositeState.builder()
+                    .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_CULL_SHADER)
+                    .setTextureState(BLOCK_SHEET_MIPPED)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(CULL)
+                    .setLightmapState(LIGHTMAP)
+                    .setOverlayState(OVERLAY)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .createCompositeState(true)
+    );
 }

@@ -88,6 +88,8 @@ public class ClientHandler {
         Vec3 lookVec = player.getViewVector(event.getPartialTick());
         Vec3 camPos = mc.gameRenderer.getMainCamera().getPosition();
 
+        PlaceMatRenderer.renderQueuedTranslucentItems(poseStack, buffer, camPos);
+
         // Handles key overlays.
         boolean holdingKey = held.is(PlaceMatTags.Items.KEY) || player.getOffhandItem().is(PlaceMatTags.Items.KEY);
         if (holdingKey) {
